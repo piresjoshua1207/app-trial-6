@@ -478,18 +478,6 @@
     </div>
 
     <div class="header-tools">
-      <div class="exam-pill-box">
-        <label for="stdSelect">Std</label>
-        <select id="stdSelect" style="width:auto;padding:0.2rem 0.4rem" aria-label="Your standard or class">
-          <option value="">Select</option>
-          <option>Std 5</option><option>Std 6</option><option>Std 7</option><option>Std 8</option>
-          <option>Std 9</option><option>Std 10</option><option>Std 11</option><option>Std 12</option><option>College</option>
-        </select>
-        <select id="boardSelect" style="width:auto;padding:0.2rem 0.4rem" aria-label="Your board">
-          <option value="">Board</option>
-          <option>CBSE</option><option>ICSE</option><option>State Board</option><option>IB / IGCSE</option>
-        </select>
-      </div>
       <div class="xp-pill">
         <span id="rankLabel">Beginner</span>
         <strong id="xpTotalText">0 XP</strong>
@@ -510,7 +498,6 @@
     <a class="nav-pill" href="#toolsSplitSection">Exam Timetable &amp; Alerts</a>
     <a class="nav-pill" href="#flashcardsSection">Flashcards</a>
     <a class="nav-pill" href="#historySection" onclick="openHistoryTab()">History</a>
-    <a class="nav-pill primary-jump" href="#aiSection">AI Coach</a>
     <a class="nav-pill" href="#howSection" onclick="document.getElementById('howSection').open = true">How It Works</a>
   </nav>
 
@@ -832,49 +819,6 @@
       </div>
     </section>
 
-    <section class="panel" id="aiSection">
-      <div class="panel-head">
-        <h2>AI Study Coach (Gemini)</h2>
-        <span class="sub-tag">Optional</span>
-      </div>
-      <p class="muted-note" style="margin-bottom:0.7rem">Works without a key (built-in coach). Add your own Gemini API key for AI-written plans and flashcards. The key is kept only in this browser tab (sessionStorage) and sent only to generativelanguage.googleapis.com. The coach receives a summary of your stats, not your topic text.</p>
-      <div class="creator-row" style="margin-bottom:0.7rem">
-        <div class="filter-field">
-          <label for="aiKeyInput">Gemini API Key</label>
-          <input type="password" id="aiKeyInput" placeholder="AIza..." autocomplete="off" />
-        </div>
-        <div class="filter-field">
-          <label>&nbsp;</label>
-          <button type="button" class="btn btn-secondary" onclick="aiSaveKey()">Save Key for This Tab</button>
-        </div>
-      </div>
-      <div class="split-grid">
-        <div class="card-creator">
-          <h3>Today's Plan</h3>
-          <p class="muted-note">Uses your retention, confidence, exams and weekly hours.</p>
-          <button type="button" class="btn btn-primary ai-btn" onclick="aiCoach()">Get My Plan</button>
-        </div>
-        <div class="card-creator">
-          <h3>Generate Flashcards</h3>
-          <div class="creator-row">
-            <div class="filter-field">
-              <label for="aiSubject">Subject</label>
-              <select id="aiSubject">
-                <option value="Maths">Maths</option><option value="Science">Science</option><option value="English">English</option><option value="History">History</option><option value="Geography">Geography</option>
-              </select>
-            </div>
-            <div class="filter-field">
-              <label for="aiTopic">Topic</label>
-              <input type="text" id="aiTopic" maxlength="80" placeholder="e.g., Newton's laws" />
-            </div>
-          </div>
-          <button type="button" class="btn btn-primary ai-btn" onclick="aiCards()">Create 5 Cards</button>
-        </div>
-      </div>
-      <p id="aiStatus" class="muted-note" style="margin-top:0.6rem" role="status"></p>
-      <div id="aiOutput" class="coach-banner hidden" style="margin-top:0.5rem; white-space:pre-wrap"></div>
-    </section>
-
     <details class="history-drawer" id="howSection">
       <summary class="history-tab-trigger">
         <span class="history-tab-title"><span>How It Works (Method &amp; Models)</span></span>
@@ -907,10 +851,7 @@
         <span class="formula">Proof = min(40, 10 &times; verified flashcards)    XP = 2 &times; minutes + 25 &times; verified cards</span>
 
         <h3>Engineering choices</h3>
-        <p>Vanilla JavaScript + Chart.js, no backend. All data stays in the browser's localStorage (private by design) with JSON export/import for backup. User text is HTML-escaped to prevent injection, and every input is validated (dates, ranges, future dates).</p>
-
-        <h3>AI layer (optional)</h3>
-        <p>Gemini (gemini-3.8-flash) is used for two things: a short daily plan written from the computed statistics, and generating flashcards for a topic. The maths (retention, readiness, scheduling) stays deterministic and explainable; the AI only explains and generates. AI cards are validated, length-limited and saved as normal cards you can delete. The student supplies their own API key, which is fine for a prototype. A production version would call a backend proxy so keys are never in the browser.</p>
+        <p>Vanilla JavaScript + Chart.js, no backend and no external AI calls. All data stays in the browser's localStorage (private by design) with JSON export/import for backup. User text is HTML-escaped to prevent injection, and every input is validated (dates, ranges, future dates).</p>
 
         <h3>Limitations and future work</h3>
         <ul>
@@ -1001,11 +942,14 @@
     const OFF_NOTE = "Holiday / Off day";
 
     let chartRef = null;
+    let subjectChartRef = null;
     let timerInterval = null;
     let elapsedSeconds = 0;
     let currentCardIndex = 0;
     let toastTimeout = null;
     let currentRequiredSubject = "Maths";
+    let cardResolved = false;
+    let lineAnimToken = 0;
 
     /* localStorage can throw (private mode, blocked storage); fail safely */
     function storeGet(key) {
@@ -1107,8 +1051,9 @@
       return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
     }
 
-    function isOffSubject(subject) {
-      return String(subject || "").trim().toLowerCase() === "off";
+    function isOffSubject(slotOrSubject) {
+      const val = typeof slotOrSubject === "string" ? slotOrSubject : slotOrSubject?.subject;
+      return String(val || "").trim().toLowerCase() === "off";
     }
 
     function normalizeLoggerSubject(rawSubj) {
@@ -1279,7 +1224,6 @@
       return "";
     }
 
-    /* Weakest subject = lowest average of recorded confidence ratings (subjects with no logs are ignored). */
     function getLowestConfidenceSubject(allEntries) {
       let lowestSubj = "Maths";
       let minAvg = Infinity;
@@ -1328,7 +1272,6 @@
       if (upcoming.length > 0) {
         const next = upcoming[0];
         if (isOffSubject(next)) {
-          /* Off day: prepare for the next real exam after it */
           const afterOff = upcoming.slice(1).find(s => !isOffSubject(s));
           if (afterOff) {
             return {
@@ -1393,7 +1336,6 @@
       const uniqueDates = new Set(allEntries.map(e => e.date));
       const ignitedToday = uniqueDates.has(todayIso);
 
-      /* Streak counts back from today; if today isn't logged yet, yesterday keeps it alive */
       let streak = 0;
       for (let offset = 0; offset >= -365; offset--) {
         const dayIso = daysFromToday(offset);
@@ -1471,7 +1413,6 @@
         .join("");
     }
 
-    /* Exam period = the next timetable date is today or within the next 7 days */
     function isExamPeriod(slots) {
       const today = daysFromToday(0);
       const upcoming = slots.filter(s => s.date && s.date >= today).map(s => s.date).sort();
@@ -1546,14 +1487,13 @@
       if (!doneToday && streakNow > 0) {
         cards.unshift({
           kind: "urgent",
-          text: `🔥 Your ${streakNow}-day streak ends at midnight! Just 10 minutes keeps it alive.`,
+          text: `🔥 Your ${streakNow}-day streak ends at midnight! Just 15 minutes keeps it alive.`,
           actionSubject: directive.subject,
           actionLabel: `Log ${directive.subject}`,
-          sprintMins: 10
+          sprintMins: 15
         });
       }
 
-      /* Date-based alerts: any subject not studied for 3+ days (or never) */
       const todayIso = daysFromToday(0);
       const stale = SUBJECTS.map(sub => {
         const dates = allEntries.filter(e => e.subject === sub && isValidCalendarDate(e.date)).map(e => e.date).sort();
@@ -1627,7 +1567,6 @@
       }).join("");
     }
 
-    let lineAnimToken = 0;
     function drawLineChart(allEntries, forceAnimate) {
       const canvas = document.getElementById("hoursChart");
       const statusEl = document.getElementById("lineAnimStatus");
@@ -1636,7 +1575,6 @@
         return;
       }
 
-      const todayIso = daysFromToday(0);
       const dayLabels = [];
       const dailyHours = [];
 
@@ -1654,16 +1592,8 @@
       const shouldAnimateOnceToday = !!forceAnimate;
       statusEl.textContent = "Animates when scrolled into view";
 
-      const totalDuration = 1300;
-      const delayBetweenPoints = totalDuration / Math.max(1, dailyHours.length);
-      const previousY = (ctx) =>
-        ctx.index === 0
-          ? ctx.chart.scales.y.getPixelForValue(0)
-          : ctx.chart.getDatasetMeta(ctx.datasetIndex).data[ctx.index - 1].getProps(["y"], true).y;
-
       const token = ++lineAnimToken;
       const reveal = { p: shouldAnimateOnceToday ? 0 : 1 };
-      /* smooth reveal: the line and dots are uncovered left to right with easing */
       const revealPlugin = {
         id: "reveal",
         beforeDatasetsDraw(chart) {
@@ -1728,7 +1658,6 @@
       });
     }
 
-    let subjectChartRef = null;
     function drawSubjectChart(allEntries) {
       const canvas = document.getElementById("subjectChart");
       if (!canvas || typeof Chart === "undefined") return;
@@ -1783,8 +1712,6 @@
       drawAlertsAndCoach(directiveState, totalHrs, goalHours, low.subject, allEntries);
     }
 
-    let cardResolved = false;
-
     function normalizeAnswer(str) {
       return String(str)
         .toLowerCase()
@@ -1818,19 +1745,16 @@
       return 1 - prev[b.length] / Math.max(a.length, b.length);
     }
 
-    /* Returns "match", "close" or "miss" for a typed guess vs the saved answer */
     function checkGuess(guess, answer) {
       const g = squash(guess);
       if (!g) return "empty";
 
-      /* accept the full answer, or the answer without a bracketed note, e.g. "Ampere (A)" -> "Ampere" */
       const variants = [answer, String(answer).replace(/\([^)]*\)/g, "")]
         .map(squash)
         .filter(Boolean);
 
       for (const v of variants) {
         if (g === v) return "match";
-        /* short answers (years, symbols) must match exactly; longer ones may contain the key answer */
         if (v.length >= 5 && g.includes(v)) return "match";
         const sim = editSimilarity(g, v);
         if (v.length >= 5 && sim >= 0.85) return "match";
@@ -1902,7 +1826,7 @@
       }
 
       tbody.innerHTML = rows.map(slot => {
-        const isOff = isOffSubject(slot.subject);
+        const isOff = isOffSubject(slot);
         const badgeHtml = isOff
           ? `<span class="off-badge">Off</span>`
           : `<span class="subj-badge">${escapeText(slot.subject)}</span>`;
@@ -2015,7 +1939,6 @@
 
     window.removeEntry = function(id) {
       setEntries(getEntries().filter(e => e.id !== id));
-      /* If the deleted session was being edited, leave edit mode */
       if (document.getElementById("editingId").value === id) clearFormState();
       renderAll();
       showToast("Session deleted");
@@ -2039,7 +1962,6 @@
     function drawCountdown() {
       let saved = storeGet(EXAM_KEY);
       if (!saved) {
-        /* default: an exam 14 days from now (previously this was set 14 days in the past) */
         saved = daysFromToday(14);
         storeSet(EXAM_KEY, saved);
       }
@@ -2069,130 +1991,37 @@
       drawSchedule();
     }
 
-    /* ---------- Optional AI layer (bring-your-own Gemini key) ---------- */
-    const STD_KEY = "iaib_studysprint_std_v1";
-    const BOARD_KEY = "iaib_studysprint_board_v1";
-    function getProfile() {
-      return { standard: storeGet(STD_KEY) || "unspecified", board: storeGet(BOARD_KEY) || "unspecified" };
-    }
-    const AI_MODEL = "gemini-3.8-flash";
-    function aiKey() { try { return sessionStorage.getItem("iaib_ai_key") || ""; } catch { return ""; } }
-    window.aiSaveKey = function() {
-      const v = document.getElementById("aiKeyInput").value.trim();
-      try { if (v) sessionStorage.setItem("iaib_ai_key", v); else sessionStorage.removeItem("iaib_ai_key"); } catch {}
-      showToast(v ? "API key saved for this tab" : "API key cleared");
-    };
-    async function aiAsk(system, user, maxTokens) {
-      const key = aiKey();
-      if (!key) throw new Error("Add your Gemini API key first.");
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(AI_MODEL)}:generateContent?key=${encodeURIComponent(key)}`;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: system }] },
-          contents: [{ role: "user", parts: [{ text: user }] }],
-          generationConfig: { maxOutputTokens: maxTokens }
-        })
-      });
-      if (!res.ok) throw new Error(res.status === 400 || res.status === 401 || res.status === 403 ? "Invalid API key or request." : `Request failed (${res.status}).`);
-      const data = await res.json();
-      return (data?.candidates?.[0]?.content?.parts || []).map(p => (typeof p.text === "string" ? p.text : "")).join("").trim();
-    }
-    function aiBusy(on, msg) {
-      document.querySelectorAll(".ai-btn").forEach(b => { b.disabled = on; });
-      document.getElementById("aiStatus").textContent = msg || "";
-    }
-    function aiShow(text) {
-      const out = document.getElementById("aiOutput");
-      out.textContent = text;
-      out.classList.toggle("hidden", !text);
-      const pop = document.getElementById("planPopupText");
-      if (pop && text) pop.textContent = text;
-    }
-    window.aiCoach = async function() {
+    /* ---------- Built-in offline study plan popup ---------- */
+    function buildLocalPlanText() {
       const entries = getEntries();
       const today = daysFromToday(0);
-      const stats = {
-        today,
-        studentProfile: getProfile(),
-        weeklyGoalHours: parseFloat(storeGet(GOAL_KEY)) || 10,
-        last7DayHours: +(entries.filter(e => isInLast7Days(e.date)).reduce((a, e) => a + Number(e.minutes || 0), 0) / 60).toFixed(1),
-        subjects: SUBJECTS.map(sub => {
-          const logs = entries.filter(e => e.subject === sub);
-          return {
-            subject: sub,
-            retentionPercent: getRetention(entries, sub),
-            avgConfidence: logs.length ? +(logs.reduce((a, e) => a + Number(e.confidence || 0), 0) / logs.length).toFixed(1) : null
-          };
-        }),
-        upcomingExams: getSchedule().filter(x => x.date >= today).slice(0, 5).map(x => ({ date: x.date, subject: x.subject }))
-      };
-      if (!aiKey()) {
-        const worst = [...stats.subjects].sort((a, b) => a.retentionPercent - b.retentionPercent)[0];
-        const short = +(stats.weeklyGoalHours - stats.last7DayHours).toFixed(1);
-        const exam = stats.upcomingExams.find(x => !isOffSubject(x.subject));
-        aiShow("Built-in coach (no API key): " +
-          (exam ? `Your next exam is ${exam.subject} on ${formatDateMonthYear(exam.date)}, so prioritise it. ` : "") +
-          `${worst.subject} has the lowest estimated retention (${worst.retentionPercent}%), so revise it next. ` +
-          (short > 0 ? `You are ${short}h short of your ${stats.weeklyGoalHours}h weekly goal.` : "You've reached your weekly goal. Keep it up!"));
-        return;
-      }
-      aiBusy(true, "Thinking...");
-      aiShow("");
-      try {
-        const text = await aiAsk(
-          "You are a concise, encouraging study coach for a school student. Use only the JSON stats given. Reply in at most 5 short sentences: what to study today and why (mention retention or exam dates), plus one practical tip. Tailor the language and advice to the student's standard and board if given. No markdown.",
-          JSON.stringify(stats), 400
-        );
-        aiShow(text || "No response received.");
-      } catch (err) {
-        aiShow(err.message || "Something went wrong.");
-      }
-      aiBusy(false, "");
-    };
+      const weeklyGoalHours = parseFloat(storeGet(GOAL_KEY)) || 10;
+      const last7DayHours = +(entries.filter(e => isInLast7Days(e.date)).reduce((a, e) => a + Number(e.minutes || 0), 0) / 60).toFixed(1);
+      const subjects = SUBJECTS.map(sub => ({
+        subject: sub,
+        retentionPercent: getRetention(entries, sub)
+      }));
+      const worst = [...subjects].sort((a, b) => a.retentionPercent - b.retentionPercent)[0];
+      const short = +(weeklyGoalHours - last7DayHours).toFixed(1);
+      const exam = getSchedule().filter(x => x.date >= today).find(x => !isOffSubject(x));
+
+      return (
+        (exam ? `Next exam: ${exam.subject} on ${formatDateMonthYear(exam.date)}, so prioritise it. ` : "") +
+        `${worst.subject} has the lowest estimated retention (${worst.retentionPercent}%), so revise it next. ` +
+        (short > 0
+          ? `You are ${short}h short of your ${weeklyGoalHours}h weekly goal (${last7DayHours}h logged in the last 7 days).`
+          : `You've reached your ${weeklyGoalHours}h weekly goal (${last7DayHours}h logged in the last 7 days). Keep it up!`)
+      );
+    }
+
     window.openPlan = function() {
       document.getElementById("planPopup").classList.remove("hidden");
-      document.getElementById("planPopupText").textContent = "Thinking...";
-      window.aiCoach();
+      document.getElementById("planPopupText").textContent = buildLocalPlanText();
     };
     window.closePlan = function() {
       document.getElementById("planPopup").classList.add("hidden");
     };
     document.addEventListener("keydown", e => { if (e.key === "Escape") window.closePlan(); });
-
-    window.aiCards = async function() {
-      const subject = document.getElementById("aiSubject").value;
-      const topic = document.getElementById("aiTopic").value.trim();
-      if (topic.length < 3) { aiShow("Enter a topic (3+ characters)."); return; }
-      aiBusy(true, "Generating cards...");
-      aiShow("");
-      try {
-        const raw = await aiAsk(
-          "You write school flashcards. Reply with ONLY a JSON array of exactly 5 objects with keys \"question\" and \"answer\". Each under 110 characters, factual, one clear short answer. Match difficulty to the student's standard and board if given. No markdown, no extra text.",
-          `Subject: ${subject}\nTopic: ${topic}\nStandard: ${getProfile().standard}\nBoard: ${getProfile().board}`, 700
-        );
-        const start = raw.indexOf("["), end = raw.lastIndexOf("]");
-        if (start === -1 || end === -1) throw new Error("The AI reply wasn't valid. Try again.");
-        const parsed = JSON.parse(raw.slice(start, end + 1));
-        const fresh = parsed
-          .filter(c => c && typeof c.question === "string" && typeof c.answer === "string" && c.question.trim().length >= 3 && c.answer.trim())
-          .slice(0, 5)
-          .map((c, i) => ({ id: "ai_" + Date.now() + "_" + i, subject, question: c.question.trim().slice(0, 120), answer: c.answer.trim().slice(0, 120) }));
-        if (!fresh.length) throw new Error("No usable cards came back. Try a different topic.");
-        setCards([...getCards(), ...fresh]);
-        document.getElementById("quizFilterSubject").value = subject;
-        currentCardIndex = getFilteredDeck().length - fresh.length;
-        drawFlashcardDeck();
-        aiShow(`Added ${fresh.length} ${subject} flashcards. Open the Flashcards section to practise them.`);
-        showToast(`Added ${fresh.length} AI flashcards`);
-      } catch (err) {
-        aiShow(err instanceof SyntaxError ? "The AI reply wasn't valid. Try again." : (err.message || "Something went wrong."));
-      }
-      aiBusy(false, "");
-    };
 
     function flipAndCheck() {
       const deck = getFilteredDeck();
@@ -2218,7 +2047,6 @@
         fb.textContent = "Not a match. Compare with the saved answer, then mark it honestly.";
       } else {
         fb.classList.add("hidden");
-        return;
       }
     }
 
@@ -2293,7 +2121,6 @@
         const mins = Math.max(1, Math.min(600, Math.round(elapsedSeconds / 60) || 1));
         document.getElementById("entryMinutes").value = mins;
         syncDurationChips(mins);
-        /* reset the timer so the next session starts from zero */
         clearInterval(timerInterval);
         timerInterval = null;
         elapsedSeconds = 0;
@@ -2351,7 +2178,6 @@
         setProofMap(proofMap);
         const nextDue = scheduleReview(card.id, true);
 
-        /* hide the marking buttons so one flip can't be claimed repeatedly for XP */
         document.getElementById("markRightBtn").classList.add("hidden");
         document.getElementById("markWrongBtn").classList.add("hidden");
 
@@ -2415,7 +2241,6 @@
           errEl.textContent = "Enter a subject and preparation note (2+ chars).";
           return;
         }
-        /* always derive the weekday from the date so Day can never contradict Date */
         const day = weekdayFromIso(date);
         errEl.textContent = "";
         const list = getSchedule();
@@ -2494,7 +2319,6 @@
       });
 
       document.getElementById("subjectChartRange").addEventListener("change", () => drawSubjectChart(getEntries()));
-      /* replay the line-graph animation every time the graph scrolls into view */
       const lineWrap = document.getElementById("hoursChart").parentElement;
       const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if ("IntersectionObserver" in window && !reduceMotion) {
@@ -2502,13 +2326,6 @@
           items.forEach(it => { if (it.isIntersecting) drawLineChart(getEntries(), true); });
         }, { threshold: 0.5 }).observe(lineWrap);
       }
-
-      const stdSel = document.getElementById("stdSelect");
-      const boardSel = document.getElementById("boardSelect");
-      stdSel.value = storeGet(STD_KEY) || "";
-      boardSel.value = storeGet(BOARD_KEY) || "";
-      stdSel.addEventListener("change", () => { storeSet(STD_KEY, stdSel.value); showToast(stdSel.value ? `Profile set: ${stdSel.value}` : "Profile cleared"); });
-      boardSel.addEventListener("change", () => { storeSet(BOARD_KEY, boardSel.value); showToast(boardSel.value ? `Board set: ${boardSel.value}` : "Board cleared"); });
 
       document.getElementById("exportBtn").addEventListener("click", () => {
         const data = {
