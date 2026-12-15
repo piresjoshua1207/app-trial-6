@@ -100,6 +100,7 @@
       padding: 0.34rem 0.7rem; border-radius: 999px; font-size: 0.8rem;
     }
     .exam-pill-box input { background: transparent; border: none; color: var(--text); font-size: 0.78rem; width: 122px; padding: 0; }
+    .dmy-hint { font-size: 0.72rem; color: #93c5fd; font-weight: 600; white-space: nowrap; }
     .countdown-badge { background: var(--accent); color: #fff; padding: 0.12rem 0.55rem; border-radius: 999px; font-weight: 700; font-size: 0.74rem; white-space: nowrap; }
 
     .quick-nav {
@@ -262,7 +263,7 @@
     }
     .exam-picker-bar select {
       width: auto;
-      min-width: 195px;
+      min-width: 210px;
       padding: 0.38rem 0.6rem;
       font-size: 0.82rem;
     }
@@ -326,7 +327,7 @@
     .choice-pill.active, .time-chip.active, .conf-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 12px rgba(59, 130, 246, 0.4); }
     .split-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
     .grow { flex: 1 1 200px; }
-    .date-col { flex: 0 1 165px; }
+    .date-col { flex: 0 1 170px; }
     .duration-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
     .mins-input { width: 90px; }
 
@@ -464,6 +465,7 @@
       <div class="exam-pill-box">
         <label for="examDateInput">Exam Date</label>
         <input type="date" id="examDateInput" min="2020-01-01" max="2100-12-31" />
+        <span id="examDateDmyText" class="dmy-hint"></span>
         <span id="examCountdownText" class="countdown-badge">Set date</span>
       </div>
     </div>
@@ -558,7 +560,7 @@
               <input type="text" id="entryTopic" placeholder="e.g., Algebra — Quadratic equations" maxlength="60" required />
             </div>
             <div class="control-block date-col">
-              <label class="block-label" for="entryDate">Date (2020–2100)</label>
+              <label class="block-label" for="entryDate">Date (DD/MM/YYYY)</label>
               <input type="date" id="entryDate" min="2020-01-01" max="2100-12-31" required />
             </div>
           </div>
@@ -639,7 +641,7 @@
       <div class="panel" id="timetableSection">
         <div class="panel-head">
           <h2>Exam Timetable</h2>
-          <span class="sub-tag">Next / Next-Next</span>
+          <span class="sub-tag">Auto Chronological</span>
         </div>
 
         <div class="exam-picker-bar">
@@ -652,7 +654,7 @@
         <form id="scheduleForm" novalidate>
           <div class="timetable-form-grid">
             <div class="filter-field">
-              <label for="schedDate">date</label>
+              <label for="schedDate">date (DD/MM/YYYY)</label>
               <input type="date" id="schedDate" min="2020-01-01" max="2100-12-31" />
             </div>
 
@@ -694,7 +696,7 @@
         </form>
 
         <div class="timetable-table-wrap">
-          <table class="exam-table" aria-label="Exam timetable by date, day, subject, and preparation">
+          <table class="exam-table" aria-label="Exam timetable sorted chronologically by date, day, subject, and preparation">
             <thead>
               <tr>
                 <th>date</th>
@@ -822,11 +824,11 @@
             </select>
           </div>
           <div class="filter-field">
-            <label for="filterFromDate">From Date</label>
+            <label for="filterFromDate">From Date (DD/MM/YYYY)</label>
             <input type="date" id="filterFromDate" min="2020-01-01" max="2100-12-31" />
           </div>
           <div class="filter-field">
-            <label for="filterToDate">To Date</label>
+            <label for="filterToDate">To Date (DD/MM/YYYY)</label>
             <input type="date" id="filterToDate" min="2020-01-01" max="2100-12-31" />
           </div>
         </div>
@@ -847,7 +849,7 @@
     const ENTRIES_KEY = "iaib_studysprint_entries_v2";
     const GOAL_KEY = "iaib_studysprint_goal_v2";
     const EXAM_KEY = "iaib_studysprint_exam_v2";
-    const SCHEDULE_KEY = "iaib_studysprint_schedule_v5";
+    const SCHEDULE_KEY = "iaib_studysprint_schedule_v6";
     const CARDS_KEY = "iaib_studysprint_cards_v2";
     const PROOF_KEY = "iaib_studysprint_proof_v2";
     const LINE_ANIM_DAY_KEY = "iaib_studysprint_line_anim_day_v1";
@@ -897,25 +899,37 @@
       } catch {}
     }
 
+    function toLocalIsoDate(dt) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, "0");
+      const d = String(dt.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
     function daysAgoIso(offsetDays) {
       const dt = new Date();
       dt.setDate(dt.getDate() + offsetDays);
-      return dt.toISOString().split("T")[0];
+      return toLocalIsoDate(dt);
     }
 
     function nextWeekdayIso(targetDayName) {
       const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
       const targetIdx = days.indexOf(targetDayName);
       if (targetIdx === -1) return daysAgoIso(1);
-      const dt = new Date();
       for (let i = 1; i <= 7; i++) {
         const cand = new Date();
-        cand.setDate(dt.getDate() + i);
+        cand.setDate(cand.getDate() + i);
         if (cand.getDay() === targetIdx) {
-          return cand.toISOString().split("T")[0];
+          return toLocalIsoDate(cand);
         }
       }
       return daysAgoIso(1);
+    }
+
+    function formatDateMonthYear(isoStr) {
+      if (!isValidCalendarDate(isoStr)) return isoStr || "—";
+      const [y, m, d] = isoStr.split("-");
+      return `${d}/${m}/${y}`;
     }
 
     function weekdayFromIso(isoDate) {
@@ -949,6 +963,15 @@
       return SUBJECTS.includes(rawSubj) ? rawSubj : "Maths";
     }
 
+    function sortChronologically(slots) {
+      return [...slots].sort((a, b) => {
+        const dA = a.date || "9999-12-31";
+        const dB = b.date || "9999-12-31";
+        if (dA !== dB) return dA.localeCompare(dB);
+        return String(a.id || "").localeCompare(String(b.id || ""));
+      });
+    }
+
     function createSampleEntries() {
       return [
         { id: "s1", date: daysAgoIso(-1), subject: "English", topic: "Reading comprehension practice", minutes: 40, confidence: 4 },
@@ -962,12 +985,12 @@
       const tueDate = nextWeekdayIso("Tuesday");
       const wedDate = nextWeekdayIso("Wednesday");
       const thuDate = nextWeekdayIso("Thursday");
-      return [
+      return sortChronologically([
         { id: "sch_mon", date: monDate, day: "Monday", subject: "Sci 1", topic: "Science 1 exam" },
         { id: "sch_tue", date: tueDate, day: "Tuesday", subject: "Off", topic: "Holiday / Off day" },
         { id: "sch_wed", date: wedDate, day: "Wednesday", subject: "Eng", topic: "English exam" },
         { id: "sch_thu", date: thuDate, day: "Thursday", subject: "Maths", topic: "Maths exam" }
-      ];
+      ]);
     }
 
     function createSampleCards() {
@@ -1004,12 +1027,14 @@
       }
       try {
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
+        return Array.isArray(parsed) ? sortChronologically(parsed) : [];
       } catch {
         return [];
       }
     }
-    function setSchedule(list) { localStorage.setItem(SCHEDULE_KEY, JSON.stringify(list)); }
+    function setSchedule(list) {
+      localStorage.setItem(SCHEDULE_KEY, JSON.stringify(sortChronologically(list)));
+    }
 
     function getCards() {
       const raw = localStorage.getItem(CARDS_KEY);
@@ -1097,7 +1122,7 @@
     };
 
     function checkInputs(date, subject, topic, minutes, confidence) {
-      if (!date || !isValidCalendarDate(date)) return "Please enter a valid date with a year between 2020 and 2100.";
+      if (!date || !isValidCalendarDate(date)) return "Please enter a valid date (DD/MM/YYYY, year 2020–2100).";
       if (date > daysAgoIso(0)) return "Date cannot be in the future.";
       if (!SUBJECTS.includes(subject)) return "Please choose a valid subject.";
       if (!topic || topic.trim().length < 2) return "Topic is required (at least 2 characters).";
@@ -1130,39 +1155,34 @@
 
     function evaluateStudyDirective(allEntries, slots) {
       const todayIso = daysAgoIso(0);
-      const upcoming = [...slots]
-        .filter(s => s.date && s.date >= todayIso)
-        .sort((a, b) => a.date.localeCompare(b.date));
+      const upcoming = sortChronologically(slots).filter(s => s.date && s.date >= todayIso);
 
       const isOffSlot = (slot) =>
         String(slot.subject || "").trim().toLowerCase() === "off" ||
         String(slot.topic || "").toLowerCase().includes("off");
 
-      // Check if an exam is active (any upcoming timetable slots exist)
       if (upcoming.length > 0) {
         const nextSlot = upcoming[0];
         let targetSlot = nextSlot;
         let skippedOff = false;
 
         if (isOffSlot(nextSlot) && upcoming.length >= 2) {
-          // Next slot is Off -> pick next-next subject
           targetSlot = upcoming[1];
           skippedOff = true;
         } else if (isOffSlot(nextSlot) && upcoming.length === 1) {
-          // Only an Off slot is next -> fall back to lowest-confidence subject
           const low = getLowestConfidenceSubject(allEntries);
           return {
             mode: "POST-EXAM / LOW CONFIDENT",
             requiredSubject: low.subject,
-            reason: `${nextSlot.day} is Off with no exam after it — back to revising low-confidence ${low.subject}.`,
+            reason: `${nextSlot.day} (${formatDateMonthYear(nextSlot.date)}) is Off with no exam after it — back to revising low-confidence ${low.subject}.`,
             isExamMode: false
           };
         }
 
         const reqSubject = normalizeLoggerSubject(targetSlot.subject);
         const reason = skippedOff
-          ? `${nextSlot.day} is Off — next-next exam is ${targetSlot.subject} (${targetSlot.day}), so study ${reqSubject} now.`
-          : `Next exam slot is ${targetSlot.subject} (${targetSlot.day}) — study ${reqSubject} now.`;
+          ? `${nextSlot.day} (${formatDateMonthYear(nextSlot.date)}) is Off — next-next exam is ${targetSlot.subject} on ${nextSlot.day} (${formatDateMonthYear(targetSlot.date)}), so study ${reqSubject} now.`
+          : `Next exam slot is ${targetSlot.subject} on ${nextSlot.day} (${formatDateMonthYear(targetSlot.date)}) — study ${reqSubject} now.`;
 
         return {
           mode: "EXAM MODE",
@@ -1172,7 +1192,6 @@
         };
       }
 
-      // Exams done (no upcoming exam dates) -> back to revising low-confident subject
       const low = getLowestConfidenceSubject(allEntries);
       const confText = Number.isFinite(low.avgConfidence) && low.avgConfidence > 0
         ? `avg confidence ${low.avgConfidence.toFixed(1)}/5`
@@ -1190,7 +1209,6 @@
       const computed = evaluateStudyDirective(allEntries, slots);
       let locked = getLockedDirective();
 
-      // If locked subject was studied on or after lock date, clear lock so new directive takes over
       if (locked) {
         const completed = allEntries.some(
           e => normalizeLoggerSubject(e.subject) === normalizeLoggerSubject(locked.requiredSubject) && e.date >= locked.lockedOn
@@ -1201,7 +1219,6 @@
         }
       }
 
-      // If no lock exists yet, lock the current directive until a session for that subject is logged
       if (!locked) {
         locked = {
           mode: computed.mode,
@@ -1398,9 +1415,8 @@
 
       for (let offset = -6; offset <= 0; offset++) {
         const iso = daysAgoIso(offset);
-        const dt = new Date(iso + "T00:00:00");
-        const label = dt.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-        dayLabels.push(label);
+        const wd = weekdayFromIso(iso).slice(0, 3);
+        dayLabels.push(`${wd} ${formatDateMonthYear(iso).slice(0, 5)}`);
 
         const mins = allEntries
           .filter(e => e.date === iso)
@@ -1555,13 +1571,13 @@
     }
 
     function drawSchedule() {
-      const allSlots = getSchedule();
+      const allSlots = sortChronologically(getSchedule());
       const dropdown = document.getElementById("examScheduleDropdown");
       const selectedDate = dropdown.value;
 
       const uniqueDates = [...new Set(allSlots.map(s => s.date).filter(Boolean))].sort();
       dropdown.innerHTML = `<option value="">All exam dates (${uniqueDates.length})</option>` +
-        uniqueDates.map(dt => `<option value="${escapeText(dt)}">${escapeText(dt)} (${escapeText(weekdayFromIso(dt))})</option>`).join("");
+        uniqueDates.map(dt => `<option value="${escapeText(dt)}">${escapeText(formatDateMonthYear(dt))} (${escapeText(weekdayFromIso(dt))})</option>`).join("");
       if (uniqueDates.includes(selectedDate)) {
         dropdown.value = selectedDate;
       }
@@ -1582,7 +1598,7 @@
           : `<span class="subj-badge">${escapeText(slot.subject)}</span>`;
         return `
           <tr>
-            <td>${escapeText(slot.date || "—")}</td>
+            <td><strong>${escapeText(formatDateMonthYear(slot.date))}</strong></td>
             <td>${escapeText(slot.day)}</td>
             <td>${badgeHtml}</td>
             <td>${escapeText(slot.topic)}</td>
@@ -1657,7 +1673,7 @@
               <strong>${escapeText(item.topic)}</strong>
             </div>
             <div class="feed-meta">
-              ${escapeText(item.date)} &bull; ${Number(item.minutes)} mins &bull; Confidence ${Number(item.confidence)}/5 &bull; +${Number(item.minutes) * 2} XP
+              ${escapeText(formatDateMonthYear(item.date))} &bull; ${Number(item.minutes)} mins &bull; Confidence ${Number(item.confidence)}/5 &bull; +${Number(item.minutes) * 2} XP
             </div>
           </div>
           <div class="item-actions">
@@ -1714,12 +1730,15 @@
         localStorage.setItem(EXAM_KEY, saved);
       }
       const input = document.getElementById("examDateInput");
+      const dmyText = document.getElementById("examDateDmyText");
       const badge = document.getElementById("examCountdownText");
       if (!isValidCalendarDate(saved)) {
+        dmyText.textContent = "";
         badge.textContent = "Set date";
         return;
       }
       input.value = saved;
+      dmyText.textContent = formatDateMonthYear(saved);
       const diff = daysBetween(daysAgoIso(0), saved);
       if (diff > 0) badge.textContent = `${diff}d left`;
       else if (diff === 0) badge.textContent = "Today!";
@@ -1908,7 +1927,7 @@
         setLockedDirective(null);
         document.getElementById("schedPrep").value = "";
         renderAll();
-        showToast(`Added ${day} (${subject}) — directive recalculated`);
+        showToast(`Added ${formatDateMonthYear(date)} (${subject}) — sorted & updated`);
       });
 
       document.getElementById("entryForm").addEventListener("submit", evt => {
