@@ -258,6 +258,14 @@
       border-bottom: 2px solid #475569;
     }
     .exam-table tr:last-child td { border-bottom: none; }
+    .off-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.14rem 0.55rem;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+    }
     .row-actions { display: flex; gap: 0.3rem; flex-wrap: wrap; }
 
     .timer-widget { display: flex; align-items: center; gap: 0.4rem; background: var(--surface-2); border: 1px solid var(--border); padding: 0.3rem 0.55rem; border-radius: 10px; }
@@ -573,7 +581,7 @@
       <div class="panel" id="timetableSection">
         <div class="panel-head">
           <h2>Exam Timetable</h2>
-          <span class="sub-tag">Schedule &rarr; Focus</span>
+          <span class="sub-tag">Holiday Shift Smart</span>
         </div>
 
         <div class="exam-picker-bar">
@@ -606,6 +614,9 @@
             <div class="filter-field">
               <label for="schedSubject">subject</label>
               <select id="schedSubject">
+                <option value="Sci 1">Sci 1</option>
+                <option value="Off">Off (Holiday)</option>
+                <option value="Eng">Eng</option>
                 <option value="Maths">Maths</option>
                 <option value="Science">Science</option>
                 <option value="English">English</option>
@@ -616,7 +627,7 @@
 
             <div class="filter-field">
               <label for="schedPrep">preparation</label>
-              <input type="text" id="schedPrep" placeholder="e.g., Numericals & notes" maxlength="60" />
+              <input type="text" id="schedPrep" placeholder="e.g., Chapters & notes" maxlength="60" />
             </div>
           </div>
 
@@ -643,7 +654,7 @@
       <div class="panel" id="alertsSection">
         <div class="panel-head">
           <h2>Smart Alerts &amp; Coach</h2>
-          <span class="sub-tag">Live Insights</span>
+          <span class="sub-tag">Holiday Shift Smart</span>
         </div>
         <div id="alertsBox" class="alerts-grid"></div>
         <div id="coachBox" class="coach-banner"></div>
@@ -778,12 +789,13 @@
     const ENTRIES_KEY = "iaib_studysprint_entries_v2";
     const GOAL_KEY = "iaib_studysprint_goal_v2";
     const EXAM_KEY = "iaib_studysprint_exam_v2";
-    const SCHEDULE_KEY = "iaib_studysprint_schedule_v3";
+    const SCHEDULE_KEY = "iaib_studysprint_schedule_v4";
     const CARDS_KEY = "iaib_studysprint_cards_v2";
     const PROOF_KEY = "iaib_studysprint_proof_v2";
     const LINE_ANIM_DAY_KEY = "iaib_studysprint_line_anim_day_v1";
 
     const SUBJECTS = ["Maths", "Science", "English", "History", "Geography"];
+    const TIMETABLE_SUBJECTS = ["Sci 1", "Off", "Eng", "Maths", "Science", "English", "History", "Geography"];
     const MILESTONES = [3, 7, 14, 30];
 
     let chartRef = null;
@@ -831,6 +843,21 @@
       return dt.toISOString().split("T")[0];
     }
 
+    function nextWeekdayIso(targetDayName) {
+      const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const targetIdx = days.indexOf(targetDayName);
+      if (targetIdx === -1) return daysAgoIso(1);
+      const dt = new Date();
+      for (let i = 1; i <= 7; i++) {
+        const cand = new Date();
+        cand.setDate(dt.getDate() + i);
+        if (cand.getDay() === targetIdx) {
+          return cand.toISOString().split("T")[0];
+        }
+      }
+      return daysAgoIso(1);
+    }
+
     function weekdayFromIso(isoDate) {
       const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
       const dt = new Date(isoDate + "T00:00:00");
@@ -851,6 +878,17 @@
       return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
     }
 
+    function normalizeLoggerSubject(rawSubj) {
+      if (!rawSubj) return "Maths";
+      const s = String(rawSubj).toLowerCase();
+      if (s.includes("sci")) return "Science";
+      if (s.includes("eng")) return "English";
+      if (s.includes("math")) return "Maths";
+      if (s.includes("hist")) return "History";
+      if (s.includes("geo")) return "Geography";
+      return SUBJECTS.includes(rawSubj) ? rawSubj : "Maths";
+    }
+
     function createSampleEntries() {
       return [
         { id: "s1", date: daysAgoIso(0), subject: "Maths", topic: "Algebra — Quadratic equations", minutes: 45, confidence: 3 },
@@ -861,13 +899,15 @@
     }
 
     function createSampleSchedule() {
-      const d1 = daysAgoIso(5);
-      const d2 = daysAgoIso(8);
-      const d3 = daysAgoIso(11);
+      const monDate = nextWeekdayIso("Monday");
+      const tueDate = nextWeekdayIso("Tuesday");
+      const wedDate = nextWeekdayIso("Wednesday");
+      const thuDate = nextWeekdayIso("Thursday");
       return [
-        { id: "sch1", date: d1, day: weekdayFromIso(d1), subject: "Science", topic: "Physics Numericals & Diagrams" },
-        { id: "sch2", date: d2, day: weekdayFromIso(d2), subject: "Maths", topic: "Geometry & Trigonometry Drills" },
-        { id: "sch3", date: d3, day: weekdayFromIso(d3), subject: "History", topic: "Chapter Summaries & Map Work" }
+        { id: "sch_mon", date: monDate, day: "Monday", subject: "Sci 1", topic: "Science 1 exam day" },
+        { id: "sch_tue", date: tueDate, day: "Tuesday", subject: "Off", topic: "Holiday / Off day" },
+        { id: "sch_wed", date: wedDate, day: "Wednesday", subject: "Eng", topic: "English exam day" },
+        { id: "sch_thu", date: thuDate, day: "Thursday", subject: "Maths", topic: "Maths exam day" }
       ];
     }
 
@@ -955,9 +995,10 @@
     }
 
     function selectSubjectPill(subj) {
-      document.getElementById("entrySubject").value = subj;
+      const mapped = normalizeLoggerSubject(subj);
+      document.getElementById("entrySubject").value = mapped;
       document.querySelectorAll("#subjectPills .choice-pill").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.subject === subj);
+        btn.classList.toggle("active", btn.dataset.subject === mapped);
       });
     }
     function selectConfidencePill(conf) {
@@ -974,12 +1015,13 @@
 
     window.quickReviseSubject = function(subj) {
       selectSubjectPill(subj);
-      document.getElementById("entryTopic").value = `${subj} — Quick Revision`;
-      document.getElementById("entryMinutes").value = 30;
+      const clean = normalizeLoggerSubject(subj);
+      document.getElementById("entryTopic").value = `${clean} — Holiday Shift Revision`;
+      document.getElementById("entryMinutes").value = 45;
       document.getElementById("entryDate").value = daysAgoIso(0);
-      syncDurationChips(30);
+      syncDurationChips(45);
       document.getElementById("logSection").scrollIntoView({ behavior: "smooth" });
-      showToast(`Pre-filled ${subj} revision session`);
+      showToast(`Loaded ${clean} revision into session logger`);
     };
 
     function checkInputs(date, subject, topic, minutes, confidence) {
@@ -994,6 +1036,44 @@
         return "Confidence rating must be between 1 and 5.";
       }
       return "";
+    }
+
+    function computeHolidayShifts(slots) {
+      const dayOrder = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+      const ordered = [...slots].sort((a, b) => {
+        const dCmp = (a.date || "").localeCompare(b.date || "");
+        if (dCmp !== 0) return dCmp;
+        return dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day);
+      });
+
+      const shifts = [];
+      for (let i = 0; i < ordered.length; i++) {
+        const cur = ordered[i];
+        const isOff = String(cur.subject).toLowerCase() === "off" || String(cur.topic).toLowerCase().includes("off");
+        if (!isOff) continue;
+
+        let nextExam = null;
+        for (let j = i + 1; j < ordered.length; j++) {
+          const cand = ordered[j];
+          const candOff = String(cand.subject).toLowerCase() === "off";
+          if (!candOff && cand.subject) {
+            nextExam = cand;
+            break;
+          }
+        }
+
+        const prevSlot = i > 0 ? ordered[i - 1] : null;
+        if (nextExam) {
+          shifts.push({
+            offDay: cur.day,
+            prevDay: prevSlot ? prevSlot.day : "the day before",
+            skippedSubj: nextExam.subject,
+            nextExamDay: nextExam.day,
+            nextSubject: nextExam.subject
+          });
+        }
+      }
+      return shifts;
     }
 
     function drawGamification(allEntries) {
@@ -1080,7 +1160,17 @@
       const box = document.getElementById("alertsBox");
       const coachBox = document.getElementById("coachBox");
       const todayIso = daysAgoIso(0);
+      const shifts = computeHolidayShifts(getSchedule());
       const cards = [];
+
+      shifts.forEach(sh => {
+        cards.push({
+          kind: "warn",
+          text: `${sh.offDay} is Off/Holiday — on ${sh.prevDay}, study ${sh.nextSubject} instead of waiting (next exam: ${sh.nextSubject} on ${sh.nextExamDay}).`,
+          actionSubject: sh.nextSubject,
+          actionLabel: `Study ${sh.nextSubject} (${sh.prevDay})`
+        });
+      });
 
       const shortfall = +(goalHours - weekHours).toFixed(1);
       if (shortfall > 0) {
@@ -1121,30 +1211,6 @@
           actionSubject: item.subj,
           actionLabel: `Revise ${item.subj}`
         });
-      } else {
-        cards.push({ kind: "good", text: "Every subject has been revised within the last 3 days." });
-      }
-
-      if (allEntries.length === 0) {
-        cards.push({
-          kind: "warn",
-          text: "No study sessions logged yet. Add a session to ignite your streak!",
-          actionSubject: "Maths",
-          actionLabel: "Start First Session"
-        });
-      } else {
-        const newest = [...allEntries].sort((a, b) => b.date.localeCompare(a.date))[0];
-        const latestGap = daysBetween(newest.date, todayIso);
-        cards.push(
-          latestGap === 0
-            ? { kind: "good", text: "Latest session logged today — your streak flame is active." }
-            : {
-                kind: "warn",
-                text: `${latestGap} day(s) since your last session (${newest.date}).`,
-                actionSubject: newest.subject,
-                actionLabel: `Log ${newest.subject}`
-              }
-        );
       }
 
       box.innerHTML = cards
@@ -1158,10 +1224,11 @@
         `)
         .join("");
 
-      if (weekEntries.length === 0) {
+      if (shifts.length > 0) {
+        const firstShift = shifts[0];
+        coachBox.innerHTML = `<strong>Study Coach:</strong> Because <strong>${escapeText(firstShift.offDay)}</strong> is <strong>Off</strong>, use <strong>${escapeText(firstShift.prevDay)}</strong> to start <strong>${escapeText(firstShift.nextSubject)}</strong> early so you stay ahead for ${escapeText(firstShift.nextExamDay)}.`;
+      } else if (weekEntries.length === 0) {
         coachBox.innerHTML = `<strong>Study Coach:</strong> Log a 30–45 minute focus session and verify your recall with a flashcard to boost your Subject Readiness %.`;
-      } else if (neglected.length > 0) {
-        coachBox.innerHTML = `<strong>Study Coach:</strong> Revise <strong>${escapeText(neglected[0].subj)}</strong> next to clear your 3+ day gap, then pass a flashcard in ${escapeText(neglected[0].subj)} for +40% proof readiness.`;
       } else if (weakestSubject) {
         coachBox.innerHTML = `<strong>Study Coach:</strong> Your lowest confidence is in <strong>${escapeText(weakestSubject)}</strong>. Test yourself with flashcards to raise both confidence and readiness %.`;
       } else {
@@ -1405,20 +1472,26 @@
         return;
       }
 
-      tbody.innerHTML = rows.map(slot => `
-        <tr>
-          <td>${escapeText(slot.date || "—")}</td>
-          <td>${escapeText(slot.day)}</td>
-          <td><span class="subj-badge">${escapeText(slot.subject)}</span></td>
-          <td>${escapeText(slot.topic)}</td>
-          <td>
-            <div class="row-actions">
-              <button type="button" class="btn btn-timer" onclick="focusScheduledSlot('${escapeText(slot.id)}')">Focus</button>
-              <button type="button" class="btn btn-del" onclick="deleteScheduledSlot('${escapeText(slot.id)}')">Del</button>
-            </div>
-          </td>
-        </tr>
-      `).join("");
+      tbody.innerHTML = rows.map(slot => {
+        const isOff = String(slot.subject).toLowerCase() === "off";
+        const badgeHtml = isOff
+          ? `<span class="off-badge">Off</span>`
+          : `<span class="subj-badge">${escapeText(slot.subject)}</span>`;
+        return `
+          <tr>
+            <td>${escapeText(slot.date || "—")}</td>
+            <td>${escapeText(slot.day)}</td>
+            <td>${badgeHtml}</td>
+            <td>${escapeText(slot.topic)}</td>
+            <td>
+              <div class="row-actions">
+                ${!isOff ? `<button type="button" class="btn btn-timer" onclick="focusScheduledSlot('${escapeText(slot.id)}')">Focus</button>` : ""}
+                <button type="button" class="btn btn-del" onclick="deleteScheduledSlot('${escapeText(slot.id)}')">Del</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
     }
 
     window.focusScheduledSlot = function(id) {
@@ -1436,6 +1509,7 @@
     window.deleteScheduledSlot = function(id) {
       setSchedule(getSchedule().filter(s => s.id !== id));
       drawSchedule();
+      drawDashboard(getEntries());
     };
 
     function drawHistory(allEntries) {
@@ -1559,8 +1633,9 @@
     document.addEventListener("DOMContentLoaded", () => {
       const todayIso = daysAgoIso(0);
       document.getElementById("entryDate").value = todayIso;
-      document.getElementById("schedDate").value = daysAgoIso(5);
-      document.getElementById("schedDay").value = weekdayFromIso(daysAgoIso(5));
+      const defaultSchedDate = nextWeekdayIso("Monday");
+      document.getElementById("schedDate").value = defaultSchedDate;
+      document.getElementById("schedDay").value = weekdayFromIso(defaultSchedDate);
 
       drawCountdown();
       drawFlashcardDeck();
@@ -1569,6 +1644,13 @@
       document.getElementById("schedDate").addEventListener("change", evt => {
         if (isValidCalendarDate(evt.target.value)) {
           document.getElementById("schedDay").value = weekdayFromIso(evt.target.value);
+        }
+      });
+
+      document.getElementById("schedSubject").addEventListener("change", evt => {
+        const prepEl = document.getElementById("schedPrep");
+        if (evt.target.value === "Off" && !prepEl.value.trim()) {
+          prepEl.value = "Holiday / Off day";
         }
       });
 
@@ -1698,14 +1780,14 @@
         const date = document.getElementById("schedDate").value;
         const day = document.getElementById("schedDay").value;
         const subject = document.getElementById("schedSubject").value;
-        const topic = document.getElementById("schedPrep").value.trim();
+        const topic = document.getElementById("schedPrep").value.trim() || (subject === "Off" ? "Holiday / Off day" : `${subject} exam prep`);
         const errEl = document.getElementById("scheduleError");
 
         if (!isValidCalendarDate(date)) {
           errEl.textContent = "Choose a valid exam date (year 2020–2100).";
           return;
         }
-        if (!SUBJECTS.includes(subject) || topic.length < 2) {
+        if (!TIMETABLE_SUBJECTS.includes(subject) || topic.length < 2) {
           errEl.textContent = "Enter a subject and preparation note (2+ chars).";
           return;
         }
@@ -1715,7 +1797,8 @@
         setSchedule(list);
         document.getElementById("schedPrep").value = "";
         drawSchedule();
-        showToast(`Added ${date} (${subject}) to timetable`);
+        drawDashboard(getEntries());
+        showToast(`Added ${day} (${subject}) to timetable`);
       });
 
       document.getElementById("entryForm").addEventListener("submit", evt => {
