@@ -22,14 +22,60 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     html { scroll-behavior: smooth; }
-    body { background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 2.5rem; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 3rem; }
+
+    /* Persistent Sticky Study Pop-up (stays until required subject session is logged) */
+    .sticky-directive-popup {
+      position: sticky;
+      top: 0;
+      z-index: 45;
+      background: linear-gradient(90deg, #1d4ed8, #1e40af);
+      border-bottom: 2px solid #93c5fd;
+      padding: 0.72rem 4%;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+    }
+    .sticky-directive-popup.exam-urgent {
+      background: linear-gradient(90deg, #b45309, #92400e);
+      border-bottom-color: #fcd34d;
+    }
+    .sticky-directive-popup.cleared {
+      background: linear-gradient(90deg, #065f46, #047857);
+      border-bottom-color: #6ee7b7;
+    }
+    .directive-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .directive-copy {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .directive-pill {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 0.16rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
 
     .topbar {
       background: rgba(17, 24, 39, 0.96);
       border-bottom: 1px solid var(--border);
       padding: 0.85rem 4%;
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.8rem;
-      position: sticky; top: 0; z-index: 30; backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
     }
     .brand { display: flex; align-items: center; gap: 0.7rem; }
     .logo-dot {
@@ -197,7 +243,6 @@
     .quiz-feedback.wrong { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
     .card-controls { display: flex; flex-wrap: wrap; gap: 0.42rem; }
 
-    /* Exam Date Dropdown + 4-Column Table (date | day | subject | preparation) */
     .exam-picker-bar {
       display: flex;
       flex-wrap: wrap;
@@ -297,6 +342,8 @@
     .btn { border: none; border-radius: 10px; padding: 0.55rem 1rem; font-size: 0.86rem; font-weight: 700; cursor: pointer; transition: background 0.15s ease; }
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-primary:hover { background: var(--accent-hover); }
+    .btn-popup { background: #ffffff; color: #0f172a; padding: 0.38rem 0.78rem; font-size: 0.8rem; }
+    .btn-popup:hover { background: #e2e8f0; }
     .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 0.45rem 0.78rem; font-size: 0.82rem; }
     .btn-secondary:hover { border-color: var(--accent); }
     .btn-timer { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); padding: 0.35rem 0.68rem; font-size: 0.78rem; }
@@ -388,6 +435,17 @@
   </style>
 </head>
 <body>
+  <!-- Sticky Pop-Up: stays up until a session for the required subject is logged -->
+  <div id="stickyDirectivePopup" class="sticky-directive-popup" role="region" aria-label="Active study directive">
+    <div class="directive-inner">
+      <div class="directive-copy">
+        <span id="directiveModePill" class="directive-pill">Exam Mode</span>
+        <span id="directivePopupText">Study Maths now — stays locked until you log a Maths session.</span>
+      </div>
+      <button type="button" id="directiveGoLogBtn" class="btn btn-popup">Log Required Subject</button>
+    </div>
+  </div>
+
   <header class="topbar">
     <div class="brand">
       <span class="logo-dot"></span>
@@ -555,7 +613,7 @@
             <strong id="statCount">0</strong>
           </div>
           <div class="kpi-card">
-            <span>Weakest</span>
+            <span>Low Confident</span>
             <strong id="statWeakest">—</strong>
           </div>
         </div>
@@ -581,7 +639,7 @@
       <div class="panel" id="timetableSection">
         <div class="panel-head">
           <h2>Exam Timetable</h2>
-          <span class="sub-tag">Holiday Shift Smart</span>
+          <span class="sub-tag">Next / Next-Next</span>
         </div>
 
         <div class="exam-picker-bar">
@@ -654,7 +712,7 @@
       <div class="panel" id="alertsSection">
         <div class="panel-head">
           <h2>Smart Alerts &amp; Coach</h2>
-          <span class="sub-tag">Holiday Shift Smart</span>
+          <span class="sub-tag">Sticky Lock</span>
         </div>
         <div id="alertsBox" class="alerts-grid"></div>
         <div id="coachBox" class="coach-banner"></div>
@@ -789,10 +847,11 @@
     const ENTRIES_KEY = "iaib_studysprint_entries_v2";
     const GOAL_KEY = "iaib_studysprint_goal_v2";
     const EXAM_KEY = "iaib_studysprint_exam_v2";
-    const SCHEDULE_KEY = "iaib_studysprint_schedule_v4";
+    const SCHEDULE_KEY = "iaib_studysprint_schedule_v5";
     const CARDS_KEY = "iaib_studysprint_cards_v2";
     const PROOF_KEY = "iaib_studysprint_proof_v2";
     const LINE_ANIM_DAY_KEY = "iaib_studysprint_line_anim_day_v1";
+    const LOCKED_DIRECTIVE_KEY = "iaib_studysprint_locked_directive_v1";
 
     const SUBJECTS = ["Maths", "Science", "English", "History", "Geography"];
     const TIMETABLE_SUBJECTS = ["Sci 1", "Off", "Eng", "Maths", "Science", "English", "History", "Geography"];
@@ -803,6 +862,7 @@
     let elapsedSeconds = 0;
     let currentCardIndex = 0;
     let toastTimeout = null;
+    let currentRequiredSubject = "Maths";
 
     function openHistoryTab() {
       const drawer = document.getElementById("historySection");
@@ -891,10 +951,9 @@
 
     function createSampleEntries() {
       return [
-        { id: "s1", date: daysAgoIso(0), subject: "Maths", topic: "Algebra — Quadratic equations", minutes: 45, confidence: 3 },
-        { id: "s2", date: daysAgoIso(-1), subject: "English", topic: "Reading comprehension practice", minutes: 40, confidence: 4 },
-        { id: "s3", date: daysAgoIso(-2), subject: "History", topic: "Modern world timelines", minutes: 50, confidence: 2 },
-        { id: "s4", date: daysAgoIso(-4), subject: "Science", topic: "Chemical reactions & equations", minutes: 60, confidence: 3 }
+        { id: "s1", date: daysAgoIso(-1), subject: "English", topic: "Reading comprehension practice", minutes: 40, confidence: 4 },
+        { id: "s2", date: daysAgoIso(-2), subject: "History", topic: "Modern world timelines", minutes: 50, confidence: 2 },
+        { id: "s3", date: daysAgoIso(-4), subject: "Science", topic: "Chemical reactions & equations", minutes: 60, confidence: 3 }
       ];
     }
 
@@ -904,10 +963,10 @@
       const wedDate = nextWeekdayIso("Wednesday");
       const thuDate = nextWeekdayIso("Thursday");
       return [
-        { id: "sch_mon", date: monDate, day: "Monday", subject: "Sci 1", topic: "Science 1 exam day" },
+        { id: "sch_mon", date: monDate, day: "Monday", subject: "Sci 1", topic: "Science 1 exam" },
         { id: "sch_tue", date: tueDate, day: "Tuesday", subject: "Off", topic: "Holiday / Off day" },
-        { id: "sch_wed", date: wedDate, day: "Wednesday", subject: "Eng", topic: "English exam day" },
-        { id: "sch_thu", date: thuDate, day: "Thursday", subject: "Maths", topic: "Maths exam day" }
+        { id: "sch_wed", date: wedDate, day: "Wednesday", subject: "Eng", topic: "English exam" },
+        { id: "sch_thu", date: thuDate, day: "Thursday", subject: "Maths", topic: "Maths exam" }
       ];
     }
 
@@ -978,6 +1037,19 @@
     }
     function setProofMap(map) { localStorage.setItem(PROOF_KEY, JSON.stringify(map)); }
 
+    function getLockedDirective() {
+      try {
+        const raw = localStorage.getItem(LOCKED_DIRECTIVE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+    function setLockedDirective(obj) {
+      if (!obj) localStorage.removeItem(LOCKED_DIRECTIVE_KEY);
+      else localStorage.setItem(LOCKED_DIRECTIVE_KEY, JSON.stringify(obj));
+    }
+
     function isInLast7Days(isoDate) {
       const end = new Date();
       end.setHours(23, 59, 59, 999);
@@ -1016,12 +1088,12 @@
     window.quickReviseSubject = function(subj) {
       selectSubjectPill(subj);
       const clean = normalizeLoggerSubject(subj);
-      document.getElementById("entryTopic").value = `${clean} — Holiday Shift Revision`;
+      document.getElementById("entryTopic").value = `${clean} — Required Study Session`;
       document.getElementById("entryMinutes").value = 45;
       document.getElementById("entryDate").value = daysAgoIso(0);
       syncDurationChips(45);
       document.getElementById("logSection").scrollIntoView({ behavior: "smooth" });
-      showToast(`Loaded ${clean} revision into session logger`);
+      showToast(`Selected ${clean} — log this session to clear the pop-up`);
     };
 
     function checkInputs(date, subject, topic, minutes, confidence) {
@@ -1038,42 +1110,122 @@
       return "";
     }
 
-    function computeHolidayShifts(slots) {
-      const dayOrder = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-      const ordered = [...slots].sort((a, b) => {
-        const dCmp = (a.date || "").localeCompare(b.date || "");
-        if (dCmp !== 0) return dCmp;
-        return dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day);
+    function getLowestConfidenceSubject(allEntries) {
+      let lowestSubj = "Maths";
+      let minAvg = Infinity;
+
+      SUBJECTS.forEach(subj => {
+        const logs = allEntries.filter(e => e.subject === subj);
+        const avg = logs.length
+          ? logs.reduce((acc, item) => acc + Number(item.confidence), 0) / logs.length
+          : 0;
+        if (avg < minAvg) {
+          minAvg = avg;
+          lowestSubj = subj;
+        }
       });
 
-      const shifts = [];
-      for (let i = 0; i < ordered.length; i++) {
-        const cur = ordered[i];
-        const isOff = String(cur.subject).toLowerCase() === "off" || String(cur.topic).toLowerCase().includes("off");
-        if (!isOff) continue;
+      return { subject: lowestSubj, avgConfidence: minAvg };
+    }
 
-        let nextExam = null;
-        for (let j = i + 1; j < ordered.length; j++) {
-          const cand = ordered[j];
-          const candOff = String(cand.subject).toLowerCase() === "off";
-          if (!candOff && cand.subject) {
-            nextExam = cand;
-            break;
-          }
+    function evaluateStudyDirective(allEntries, slots) {
+      const todayIso = daysAgoIso(0);
+      const upcoming = [...slots]
+        .filter(s => s.date && s.date >= todayIso)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const isOffSlot = (slot) =>
+        String(slot.subject || "").trim().toLowerCase() === "off" ||
+        String(slot.topic || "").toLowerCase().includes("off");
+
+      // Check if an exam is active (any upcoming timetable slots exist)
+      if (upcoming.length > 0) {
+        const nextSlot = upcoming[0];
+        let targetSlot = nextSlot;
+        let skippedOff = false;
+
+        if (isOffSlot(nextSlot) && upcoming.length >= 2) {
+          // Next slot is Off -> pick next-next subject
+          targetSlot = upcoming[1];
+          skippedOff = true;
+        } else if (isOffSlot(nextSlot) && upcoming.length === 1) {
+          // Only an Off slot is next -> fall back to lowest-confidence subject
+          const low = getLowestConfidenceSubject(allEntries);
+          return {
+            mode: "POST-EXAM / LOW CONFIDENT",
+            requiredSubject: low.subject,
+            reason: `${nextSlot.day} is Off with no exam after it — back to revising low-confidence ${low.subject}.`,
+            isExamMode: false
+          };
         }
 
-        const prevSlot = i > 0 ? ordered[i - 1] : null;
-        if (nextExam) {
-          shifts.push({
-            offDay: cur.day,
-            prevDay: prevSlot ? prevSlot.day : "the day before",
-            skippedSubj: nextExam.subject,
-            nextExamDay: nextExam.day,
-            nextSubject: nextExam.subject
-          });
+        const reqSubject = normalizeLoggerSubject(targetSlot.subject);
+        const reason = skippedOff
+          ? `${nextSlot.day} is Off — next-next exam is ${targetSlot.subject} (${targetSlot.day}), so study ${reqSubject} now.`
+          : `Next exam slot is ${targetSlot.subject} (${targetSlot.day}) — study ${reqSubject} now.`;
+
+        return {
+          mode: "EXAM MODE",
+          requiredSubject: reqSubject,
+          reason,
+          isExamMode: true
+        };
+      }
+
+      // Exams done (no upcoming exam dates) -> back to revising low-confident subject
+      const low = getLowestConfidenceSubject(allEntries);
+      const confText = Number.isFinite(low.avgConfidence) && low.avgConfidence > 0
+        ? `avg confidence ${low.avgConfidence.toFixed(1)}/5`
+        : "untested/low confidence";
+      return {
+        mode: "EXAMS DONE • LOW CONFIDENT",
+        requiredSubject: low.subject,
+        reason: `Exams done — back to revising low-confidence ${low.subject} (${confText}).`,
+        isExamMode: false
+      };
+    }
+
+    function syncStickyPopup(allEntries, slots) {
+      const todayIso = daysAgoIso(0);
+      const computed = evaluateStudyDirective(allEntries, slots);
+      let locked = getLockedDirective();
+
+      // If locked subject was studied on or after lock date, clear lock so new directive takes over
+      if (locked) {
+        const completed = allEntries.some(
+          e => normalizeLoggerSubject(e.subject) === normalizeLoggerSubject(locked.requiredSubject) && e.date >= locked.lockedOn
+        );
+        if (completed) {
+          locked = null;
+          setLockedDirective(null);
         }
       }
-      return shifts;
+
+      // If no lock exists yet, lock the current directive until a session for that subject is logged
+      if (!locked) {
+        locked = {
+          mode: computed.mode,
+          requiredSubject: computed.requiredSubject,
+          reason: computed.reason,
+          isExamMode: computed.isExamMode,
+          lockedOn: todayIso
+        };
+        setLockedDirective(locked);
+      }
+
+      currentRequiredSubject = locked.requiredSubject;
+
+      const popup = document.getElementById("stickyDirectivePopup");
+      const modePill = document.getElementById("directiveModePill");
+      const popupText = document.getElementById("directivePopupText");
+      const goBtn = document.getElementById("directiveGoLogBtn");
+
+      popup.classList.remove("exam-urgent", "cleared");
+      popup.classList.add(locked.isExamMode ? "exam-urgent" : "");
+
+      modePill.textContent = locked.mode;
+      popupText.textContent = `STAYS UP UNTIL LOGGED: Study ${locked.requiredSubject} — ${locked.reason}`;
+      goBtn.textContent = `Log ${locked.requiredSubject}`;
     }
 
     function drawGamification(allEntries) {
@@ -1159,57 +1311,30 @@
     function drawAlertsAndCoach(allEntries, weekEntries, weekHours, goalHours, weakestSubject) {
       const box = document.getElementById("alertsBox");
       const coachBox = document.getElementById("coachBox");
-      const todayIso = daysAgoIso(0);
-      const shifts = computeHolidayShifts(getSchedule());
+      const locked = getLockedDirective();
       const cards = [];
 
-      shifts.forEach(sh => {
+      if (locked) {
         cards.push({
           kind: "warn",
-          text: `${sh.offDay} is Off/Holiday — on ${sh.prevDay}, study ${sh.nextSubject} instead of waiting (next exam: ${sh.nextSubject} on ${sh.nextExamDay}).`,
-          actionSubject: sh.nextSubject,
-          actionLabel: `Study ${sh.nextSubject} (${sh.prevDay})`
+          text: `Locked Pop-Up: Study ${locked.requiredSubject} — ${locked.reason} (Stays active until you log a ${locked.requiredSubject} session.)`,
+          actionSubject: locked.requiredSubject,
+          actionLabel: `Log ${locked.requiredSubject} Now`
         });
-      });
+      }
 
       const shortfall = +(goalHours - weekHours).toFixed(1);
       if (shortfall > 0) {
         cards.push({
           kind: "info",
           text: `You’re ${shortfall} hours short of this week’s target (${goalHours}h goal over last 7 days).`,
-          actionSubject: weakestSubject || "Maths",
-          actionLabel: `Log ${weakestSubject || "Maths"}`
+          actionSubject: locked ? locked.requiredSubject : (weakestSubject || "Maths"),
+          actionLabel: `Log ${locked ? locked.requiredSubject : (weakestSubject || "Maths")}`
         });
       } else {
         cards.push({
           kind: "good",
           text: `Weekly target reached! You’ve studied ${weekHours.toFixed(1)}h against your ${goalHours}h goal.`
-        });
-      }
-
-      const neglected = [];
-      SUBJECTS.forEach(subj => {
-        const subjLogs = allEntries
-          .filter(e => e.subject === subj)
-          .sort((a, b) => b.date.localeCompare(a.date));
-
-        if (subjLogs.length === 0) {
-          neglected.push({ subj, days: null });
-        } else {
-          const gap = daysBetween(subjLogs[0].date, todayIso);
-          if (gap >= 3) neglected.push({ subj, days: gap });
-        }
-      });
-
-      if (neglected.length > 0) {
-        const item = neglected[0];
-        cards.push({
-          kind: "warn",
-          text: item.days !== null
-            ? `You haven’t studied ${item.subj} for ${item.days} days. Time to revise it!`
-            : `You haven’t logged any ${item.subj} sessions yet. Time to revise it!`,
-          actionSubject: item.subj,
-          actionLabel: `Revise ${item.subj}`
         });
       }
 
@@ -1224,15 +1349,10 @@
         `)
         .join("");
 
-      if (shifts.length > 0) {
-        const firstShift = shifts[0];
-        coachBox.innerHTML = `<strong>Study Coach:</strong> Because <strong>${escapeText(firstShift.offDay)}</strong> is <strong>Off</strong>, use <strong>${escapeText(firstShift.prevDay)}</strong> to start <strong>${escapeText(firstShift.nextSubject)}</strong> early so you stay ahead for ${escapeText(firstShift.nextExamDay)}.`;
-      } else if (weekEntries.length === 0) {
-        coachBox.innerHTML = `<strong>Study Coach:</strong> Log a 30–45 minute focus session and verify your recall with a flashcard to boost your Subject Readiness %.`;
-      } else if (weakestSubject) {
-        coachBox.innerHTML = `<strong>Study Coach:</strong> Your lowest confidence is in <strong>${escapeText(weakestSubject)}</strong>. Test yourself with flashcards to raise both confidence and readiness %.`;
+      if (locked && locked.isExamMode) {
+        coachBox.innerHTML = `<strong>Study Coach (Exam Mode):</strong> Pop-up is locked to <strong>${escapeText(locked.requiredSubject)}</strong>. Log a <strong>${escapeText(locked.requiredSubject)}</strong> session to dismiss the pop-up.`;
       } else {
-        coachBox.innerHTML = `<strong>Study Coach:</strong> Strong momentum across all subjects—keep pushing toward your next streak milestone!`;
+        coachBox.innerHTML = `<strong>Study Coach (Low-Confident Mode):</strong> No upcoming exam slots—revising lowest-confidence subject <strong>${escapeText(locked ? locked.requiredSubject : (weakestSubject || "Maths"))}</strong> until logged.`;
       }
     }
 
@@ -1381,35 +1501,18 @@
       document.getElementById("statHours").textContent = `${totalHrs.toFixed(1)}h`;
       document.getElementById("statCount").textContent = String(weekEntries.length);
 
-      let weakestName = null;
-      if (weekEntries.length > 0) {
-        const grouped = {};
-        weekEntries.forEach(e => {
-          if (!grouped[e.subject]) grouped[e.subject] = { sum: 0, n: 0 };
-          grouped[e.subject].sum += Number(e.confidence);
-          grouped[e.subject].n += 1;
-        });
-        let weakestDisplay = "—";
-        let minAvg = Infinity;
-        for (const [subj, info] of Object.entries(grouped)) {
-          const avg = info.sum / info.n;
-          if (avg < minAvg) {
-            minAvg = avg;
-            weakestName = subj;
-            weakestDisplay = `${subj} (${avg.toFixed(1)}/5)`;
-          }
-        }
-        document.getElementById("statWeakest").textContent = weakestDisplay;
-      } else {
-        document.getElementById("statWeakest").textContent = "—";
-      }
+      const low = getLowestConfidenceSubject(allEntries);
+      const weakestDisplay = Number.isFinite(low.avgConfidence) && low.avgConfidence > 0
+        ? `${low.subject} (${low.avgConfidence.toFixed(1)}/5)`
+        : `${low.subject} (Low)`;
+      document.getElementById("statWeakest").textContent = weakestDisplay;
 
       const pct = Math.min(100, Math.round((totalHrs / goalHours) * 100));
       document.getElementById("goalPercentLabel").textContent = `${pct}% (${totalHrs.toFixed(1)}h / ${goalHours}h)`;
       document.getElementById("goalBarFill").style.width = `${pct}%`;
 
       drawLineChart(allEntries);
-      drawAlertsAndCoach(allEntries, weekEntries, totalHrs, goalHours, weakestName);
+      drawAlertsAndCoach(allEntries, weekEntries, totalHrs, goalHours, low.subject);
     }
 
     function getFilteredDeck() {
@@ -1508,8 +1611,8 @@
 
     window.deleteScheduledSlot = function(id) {
       setSchedule(getSchedule().filter(s => s.id !== id));
-      drawSchedule();
-      drawDashboard(getEntries());
+      setLockedDirective(null);
+      renderAll();
     };
 
     function drawHistory(allEntries) {
@@ -1594,7 +1697,7 @@
       document.getElementById("entryTopic").value = "";
       document.getElementById("entryDate").value = daysAgoIso(0);
       document.getElementById("entryMinutes").value = 45;
-      selectSubjectPill("Maths");
+      selectSubjectPill(currentRequiredSubject || "Maths");
       selectConfidencePill(3);
       syncDurationChips(45);
 
@@ -1625,6 +1728,8 @@
 
     function renderAll() {
       const entries = getEntries();
+      const schedule = getSchedule();
+      syncStickyPopup(entries, schedule);
       drawDashboard(entries);
       drawHistory(entries);
       drawSchedule();
@@ -1640,6 +1745,11 @@
       drawCountdown();
       drawFlashcardDeck();
       renderAll();
+      selectSubjectPill(currentRequiredSubject);
+
+      document.getElementById("directiveGoLogBtn").addEventListener("click", () => {
+        quickReviseSubject(currentRequiredSubject);
+      });
 
       document.getElementById("schedDate").addEventListener("change", evt => {
         if (isValidCalendarDate(evt.target.value)) {
@@ -1795,10 +1905,10 @@
         const list = getSchedule();
         list.push({ id: "sch_" + Date.now(), date, day, subject, topic });
         setSchedule(list);
+        setLockedDirective(null);
         document.getElementById("schedPrep").value = "";
-        drawSchedule();
-        drawDashboard(getEntries());
-        showToast(`Added ${day} (${subject}) to timetable`);
+        renderAll();
+        showToast(`Added ${day} (${subject}) — directive recalculated`);
       });
 
       document.getElementById("entryForm").addEventListener("submit", evt => {
@@ -1828,7 +1938,7 @@
         playChime();
         clearFormState();
         renderAll();
-        showToast(editId ? "Session updated!" : `Saved! +${minutes * 2} XP earned 🔥`);
+        showToast(editId ? "Session updated!" : `Saved ${subject}! +${minutes * 2} XP earned 🔥`);
       });
 
       document.getElementById("cancelEditBtn").addEventListener("click", clearFormState);
@@ -1868,11 +1978,12 @@
         setSchedule(createSampleSchedule());
         setCards(createSampleCards());
         setProofMap({});
+        setLockedDirective(null);
         localStorage.removeItem(LINE_ANIM_DAY_KEY);
         clearFormState();
         drawFlashcardDeck();
         renderAll();
-        showToast("Sample data & line animation reset");
+        showToast("Sample data & sticky directive reset");
       });
     });
   </script>
