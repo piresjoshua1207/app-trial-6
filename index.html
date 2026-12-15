@@ -42,33 +42,6 @@
 
     .header-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
 
-    .streak-pill {
-      display: flex; align-items: center; gap: 0.4rem;
-      background: var(--surface-2); border: 1px solid var(--border);
-      padding: 0.36rem 0.72rem; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
-      transition: all 0.25s ease;
-    }
-    .streak-pill.ignited {
-      background: rgba(245, 158, 11, 0.18);
-      border-color: rgba(245, 158, 11, 0.65);
-      color: #fde68a;
-      box-shadow: 0 0 16px rgba(245, 158, 11, 0.35);
-    }
-    .flame-icon { display: inline-block; transition: transform 0.25s ease; filter: grayscale(100%); opacity: 0.65; }
-    .streak-pill.ignited .flame-icon, .hero-flame.ignited {
-      filter: none; opacity: 1; transform: scale(1.15);
-      animation: flicker 1.4s infinite alternate;
-    }
-    @keyframes flicker {
-      from { transform: scale(1.08) rotate(-3deg); }
-      to { transform: scale(1.2) rotate(3deg); }
-    }
-    .streak-goal-tag {
-      background: rgba(255, 255, 255, 0.08);
-      padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.72rem; color: var(--muted);
-    }
-    .streak-pill.ignited .streak-goal-tag { color: #fcd34d; }
-
     .xp-pill {
       display: flex; align-items: center; gap: 0.45rem;
       background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4);
@@ -113,7 +86,6 @@
     .duo-panel { border-color: rgba(245, 158, 11, 0.38); background: linear-gradient(180deg, rgba(245, 158, 11, 0.06), var(--surface)); }
     .log-panel { border-color: #334155; box-shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.6); }
 
-    /* Clean two-column split rows */
     .split-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -143,6 +115,14 @@
     .streak-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.7rem; }
     .streak-hero { display: flex; align-items: center; gap: 0.75rem; }
     .hero-flame { font-size: 2rem; filter: grayscale(100%); opacity: 0.6; transition: all 0.25s ease; }
+    .hero-flame.ignited {
+      filter: none; opacity: 1; transform: scale(1.15);
+      animation: flicker 1.4s infinite alternate;
+    }
+    @keyframes flicker {
+      from { transform: scale(1.08) rotate(-3deg); }
+      to { transform: scale(1.2) rotate(3deg); }
+    }
     .streak-hero strong { display: block; font-size: 1.02rem; }
     .streak-hero p { font-size: 0.82rem; color: var(--muted); }
     .milestone-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -203,7 +183,6 @@
 
     .chart-area { position: relative; height: 225px; width: 100%; }
 
-    .quiz-stack { display: flex; flex-direction: column; gap: 0.85rem; }
     .card-creator { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 0.85rem; display: flex; flex-direction: column; gap: 0.55rem; }
     .card-creator h3 { font-size: 0.92rem; }
     .creator-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
@@ -218,14 +197,68 @@
     .quiz-feedback.wrong { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
     .card-controls { display: flex; flex-wrap: wrap; gap: 0.42rem; }
 
-    .schedule-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
-    .schedule-span-2 { grid-column: 1 / -1; }
-    .schedule-list { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.65rem; }
-    .sched-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 0.75rem 0.9rem; display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
-    .sched-day { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; }
-    .sched-title { font-size: 0.9rem; font-weight: 700; margin: 0.1rem 0; }
-    .sched-meta { font-size: 0.77rem; color: var(--muted); }
-    .sched-actions { display: flex; flex-direction: column; gap: 0.32rem; }
+    /* Exam Date Dropdown + 4-Column Table (date | day | subject | preparation) */
+    .exam-picker-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 0.55rem 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    .exam-picker-bar label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .exam-picker-bar select {
+      width: auto;
+      min-width: 195px;
+      padding: 0.38rem 0.6rem;
+      font-size: 0.82rem;
+    }
+    .timetable-form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .timetable-table-wrap {
+      overflow-x: auto;
+      border: 2px solid #475569;
+      border-radius: 10px;
+      background: var(--surface-2);
+      margin-top: 0.65rem;
+    }
+    .exam-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      text-align: left;
+    }
+    .exam-table th, .exam-table td {
+      padding: 0.58rem 0.68rem;
+      border-right: 2px solid #475569;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .exam-table th:last-child, .exam-table td:last-child {
+      border-right: none;
+    }
+    .exam-table th {
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border-bottom: 2px solid #475569;
+    }
+    .exam-table tr:last-child td { border-bottom: none; }
+    .row-actions { display: flex; gap: 0.3rem; flex-wrap: wrap; }
 
     .timer-widget { display: flex; align-items: center; gap: 0.4rem; background: var(--surface-2); border: 1px solid var(--border); padding: 0.3rem 0.55rem; border-radius: 10px; }
     .timer-clock { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 0.9rem; color: #6ee7b7; padding: 0 0.25rem; }
@@ -260,11 +293,10 @@
     .btn-secondary:hover { border-color: var(--accent); }
     .btn-timer { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); padding: 0.35rem 0.68rem; font-size: 0.78rem; }
     .btn-good { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); padding: 0.45rem 0.8rem; font-size: 0.82rem; }
-    .btn-edit { background: rgba(59, 130, 246, 0.16); color: #93c5fd; padding: 0.35rem 0.7rem; font-size: 0.8rem; }
-    .btn-del { background: rgba(239, 68, 68, 0.16); color: #fca5a5; padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+    .btn-edit { background: rgba(59, 130, 246, 0.16); color: #93c5fd; padding: 0.32rem 0.62rem; font-size: 0.76rem; }
+    .btn-del { background: rgba(239, 68, 68, 0.16); color: #fca5a5; padding: 0.32rem 0.62rem; font-size: 0.76rem; }
     .hidden { display: none !important; }
 
-    /* Extending Tab for Saved Study History */
     .history-drawer {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -339,9 +371,10 @@
     @media (max-width: 820px) {
       .creator-row { grid-template-columns: 1fr; }
       .filter-grid { grid-template-columns: 1fr 1fr; }
+      .timetable-form-grid { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 520px) {
-      .kpi-row, .schedule-grid, .filter-grid { grid-template-columns: 1fr; }
+      .kpi-row, .filter-grid, .timetable-form-grid { grid-template-columns: 1fr; }
       .feed-item { flex-direction: column; align-items: flex-start; }
     }
   </style>
@@ -373,7 +406,7 @@
   <nav class="quick-nav" aria-label="Quick section jump">
     <a class="nav-pill" href="#streakSection">Streak &amp; Goal</a>
     <a class="nav-pill primary-jump" href="#workspaceSection">Session Addon &amp; Graph</a>
-    <a class="nav-pill" href="#toolsSplitSection">Timetable &amp; Alerts</a>
+    <a class="nav-pill" href="#toolsSplitSection">Exam Timetable &amp; Alerts</a>
     <a class="nav-pill" href="#flashcardsSection">Flashcards</a>
     <a class="nav-pill" href="#historySection" onclick="openHistoryTab()">History Tab</a>
   </nav>
@@ -535,7 +568,7 @@
       </div>
     </section>
 
-    <!-- Split 2: Left = Exam Timetable, Right = Smart Alerts & Coach -->
+    <!-- Split 2: Left = Exam Date Dropdown + Table (date | day | subject | preparation), Right = Smart Alerts & Coach -->
     <section class="split-grid" id="toolsSplitSection">
       <div class="panel" id="timetableSection">
         <div class="panel-head">
@@ -543,10 +576,22 @@
           <span class="sub-tag">Schedule &rarr; Focus</span>
         </div>
 
+        <div class="exam-picker-bar">
+          <label for="examScheduleDropdown">exam date</label>
+          <select id="examScheduleDropdown" aria-label="Select exam date from timetable">
+            <option value="">All exam dates</option>
+          </select>
+        </div>
+
         <form id="scheduleForm" novalidate>
-          <div class="schedule-grid">
+          <div class="timetable-form-grid">
             <div class="filter-field">
-              <label for="schedDay">Day</label>
+              <label for="schedDate">date</label>
+              <input type="date" id="schedDate" min="2020-01-01" max="2100-12-31" />
+            </div>
+
+            <div class="filter-field">
+              <label for="schedDay">day</label>
               <select id="schedDay">
                 <option value="Monday">Monday</option>
                 <option value="Tuesday">Tuesday</option>
@@ -559,7 +604,7 @@
             </div>
 
             <div class="filter-field">
-              <label for="schedSubject">Subject</label>
+              <label for="schedSubject">subject</label>
               <select id="schedSubject">
                 <option value="Maths">Maths</option>
                 <option value="Science">Science</option>
@@ -570,23 +615,29 @@
             </div>
 
             <div class="filter-field">
-              <label for="schedTopic">Topic / Slot</label>
-              <input type="text" id="schedTopic" placeholder="e.g., Physics Numericals" maxlength="60" />
-            </div>
-
-            <div class="filter-field">
-              <label for="schedMinutes">Target Mins</label>
-              <input type="number" id="schedMinutes" min="5" max="600" value="45" />
-            </div>
-
-            <div class="filter-field schedule-span-2">
-              <button type="submit" class="btn btn-secondary">+ Add Slot</button>
+              <label for="schedPrep">preparation</label>
+              <input type="text" id="schedPrep" placeholder="e.g., Numericals & notes" maxlength="60" />
             </div>
           </div>
+
           <p id="scheduleError" class="error-banner" role="alert"></p>
+          <button type="submit" class="btn btn-secondary">+ Add Row</button>
         </form>
 
-        <div id="scheduleList" class="schedule-list"></div>
+        <div class="timetable-table-wrap">
+          <table class="exam-table" aria-label="Exam timetable by date, day, subject, and preparation">
+            <thead>
+              <tr>
+                <th>date</th>
+                <th>day</th>
+                <th>subject</th>
+                <th>preparation</th>
+                <th>action</th>
+              </tr>
+            </thead>
+            <tbody id="scheduleTableBody"></tbody>
+          </table>
+        </div>
       </div>
 
       <div class="panel" id="alertsSection">
@@ -599,7 +650,7 @@
       </div>
     </section>
 
-    <!-- Split 3: Left = Create Flashcard, Right = Self-Test Arena -->
+    <!-- Split 3: Create Flashcard + Self-Test Arena -->
     <section class="panel" id="flashcardsSection">
       <div class="panel-head">
         <h2>Custom Flashcard Self-Test (+25 XP &amp; Readiness Proof)</h2>
@@ -727,7 +778,7 @@
     const ENTRIES_KEY = "iaib_studysprint_entries_v2";
     const GOAL_KEY = "iaib_studysprint_goal_v2";
     const EXAM_KEY = "iaib_studysprint_exam_v2";
-    const SCHEDULE_KEY = "iaib_studysprint_schedule_v2";
+    const SCHEDULE_KEY = "iaib_studysprint_schedule_v3";
     const CARDS_KEY = "iaib_studysprint_cards_v2";
     const PROOF_KEY = "iaib_studysprint_proof_v2";
     const LINE_ANIM_DAY_KEY = "iaib_studysprint_line_anim_day_v1";
@@ -780,6 +831,12 @@
       return dt.toISOString().split("T")[0];
     }
 
+    function weekdayFromIso(isoDate) {
+      const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const dt = new Date(isoDate + "T00:00:00");
+      return Number.isNaN(dt.getTime()) ? "Monday" : days[dt.getDay()];
+    }
+
     function daysBetween(olderIso, newerIso) {
       const a = new Date(olderIso + "T00:00:00");
       const b = new Date(newerIso + "T00:00:00");
@@ -804,10 +861,13 @@
     }
 
     function createSampleSchedule() {
+      const d1 = daysAgoIso(5);
+      const d2 = daysAgoIso(8);
+      const d3 = daysAgoIso(11);
       return [
-        { id: "sch1", day: "Monday", subject: "Science", topic: "Physics Numericals & Diagrams", minutes: 45 },
-        { id: "sch2", day: "Wednesday", subject: "Maths", topic: "Geometry & Trigonometry Drills", minutes: 60 },
-        { id: "sch3", day: "Saturday", subject: "History", topic: "Chapter Summaries & Map Work", minutes: 40 }
+        { id: "sch1", date: d1, day: weekdayFromIso(d1), subject: "Science", topic: "Physics Numericals & Diagrams" },
+        { id: "sch2", date: d2, day: weekdayFromIso(d2), subject: "Maths", topic: "Geometry & Trigonometry Drills" },
+        { id: "sch3", date: d3, day: weekdayFromIso(d3), subject: "History", topic: "Chapter Summaries & Map Work" }
       ];
     }
 
@@ -1325,24 +1385,39 @@
     }
 
     function drawSchedule() {
-      const list = getSchedule();
-      const container = document.getElementById("scheduleList");
-      if (list.length === 0) {
-        container.innerHTML = `<p class="feed-meta">No scheduled slots yet. Add your exam timetable above.</p>`;
+      const allSlots = getSchedule();
+      const dropdown = document.getElementById("examScheduleDropdown");
+      const selectedDate = dropdown.value;
+
+      const uniqueDates = [...new Set(allSlots.map(s => s.date).filter(Boolean))].sort();
+      dropdown.innerHTML = `<option value="">All exam dates (${uniqueDates.length})</option>` +
+        uniqueDates.map(dt => `<option value="${escapeText(dt)}">${escapeText(dt)} (${escapeText(weekdayFromIso(dt))})</option>`).join("");
+      if (uniqueDates.includes(selectedDate)) {
+        dropdown.value = selectedDate;
+      }
+
+      const activeFilterDate = dropdown.value;
+      const rows = activeFilterDate ? allSlots.filter(s => s.date === activeFilterDate) : allSlots;
+      const tbody = document.getElementById("scheduleTableBody");
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="feed-meta">No timetable rows yet. Add date, day, subject, and preparation above.</td></tr>`;
         return;
       }
-      container.innerHTML = list.map(slot => `
-        <div class="sched-card">
-          <div>
-            <div class="sched-day">${escapeText(slot.day)} &bull; ${escapeText(slot.subject)}</div>
-            <div class="sched-title">${escapeText(slot.topic)}</div>
-            <div class="sched-meta">Target: ${Number(slot.minutes)} mins</div>
-          </div>
-          <div class="sched-actions">
-            <button type="button" class="btn btn-timer" onclick="focusScheduledSlot('${escapeText(slot.id)}')">Focus Now</button>
-            <button type="button" class="btn btn-del" onclick="deleteScheduledSlot('${escapeText(slot.id)}')">Remove</button>
-          </div>
-        </div>
+
+      tbody.innerHTML = rows.map(slot => `
+        <tr>
+          <td>${escapeText(slot.date || "—")}</td>
+          <td>${escapeText(slot.day)}</td>
+          <td><span class="subj-badge">${escapeText(slot.subject)}</span></td>
+          <td>${escapeText(slot.topic)}</td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="btn btn-timer" onclick="focusScheduledSlot('${escapeText(slot.id)}')">Focus</button>
+              <button type="button" class="btn btn-del" onclick="deleteScheduledSlot('${escapeText(slot.id)}')">Del</button>
+            </div>
+          </td>
+        </tr>
       `).join("");
     }
 
@@ -1351,9 +1426,9 @@
       if (!slot) return;
       selectSubjectPill(slot.subject);
       document.getElementById("entryTopic").value = slot.topic;
-      document.getElementById("entryMinutes").value = slot.minutes;
+      document.getElementById("entryMinutes").value = 45;
       document.getElementById("entryDate").value = daysAgoIso(0);
-      syncDurationChips(slot.minutes);
+      syncDurationChips(45);
       document.getElementById("logSection").scrollIntoView({ behavior: "smooth" });
       showToast(`Loaded "${slot.topic}" into logger`);
     };
@@ -1482,10 +1557,22 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-      document.getElementById("entryDate").value = daysAgoIso(0);
+      const todayIso = daysAgoIso(0);
+      document.getElementById("entryDate").value = todayIso;
+      document.getElementById("schedDate").value = daysAgoIso(5);
+      document.getElementById("schedDay").value = weekdayFromIso(daysAgoIso(5));
+
       drawCountdown();
       drawFlashcardDeck();
       renderAll();
+
+      document.getElementById("schedDate").addEventListener("change", evt => {
+        if (isValidCalendarDate(evt.target.value)) {
+          document.getElementById("schedDay").value = weekdayFromIso(evt.target.value);
+        }
+      });
+
+      document.getElementById("examScheduleDropdown").addEventListener("change", drawSchedule);
 
       document.querySelectorAll("#subjectPills .choice-pill").forEach(btn => {
         btn.addEventListener("click", () => selectSubjectPill(btn.dataset.subject));
@@ -1608,23 +1695,27 @@
 
       document.getElementById("scheduleForm").addEventListener("submit", evt => {
         evt.preventDefault();
+        const date = document.getElementById("schedDate").value;
         const day = document.getElementById("schedDay").value;
         const subject = document.getElementById("schedSubject").value;
-        const topic = document.getElementById("schedTopic").value.trim();
-        const minutes = Number(document.getElementById("schedMinutes").value);
+        const topic = document.getElementById("schedPrep").value.trim();
         const errEl = document.getElementById("scheduleError");
 
-        if (!SUBJECTS.includes(subject) || topic.length < 2 || !Number.isFinite(minutes) || minutes < 5 || minutes > 600) {
-          errEl.textContent = "Enter a valid topic (2+ chars) and target minutes (5–600).";
+        if (!isValidCalendarDate(date)) {
+          errEl.textContent = "Choose a valid exam date (year 2020–2100).";
+          return;
+        }
+        if (!SUBJECTS.includes(subject) || topic.length < 2) {
+          errEl.textContent = "Enter a subject and preparation note (2+ chars).";
           return;
         }
         errEl.textContent = "";
         const list = getSchedule();
-        list.push({ id: "sch_" + Date.now(), day, subject, topic, minutes });
+        list.push({ id: "sch_" + Date.now(), date, day, subject, topic });
         setSchedule(list);
-        document.getElementById("schedTopic").value = "";
+        document.getElementById("schedPrep").value = "";
         drawSchedule();
-        showToast(`Added ${day} ${subject} slot`);
+        showToast(`Added ${date} (${subject}) to timetable`);
       });
 
       document.getElementById("entryForm").addEventListener("submit", evt => {
