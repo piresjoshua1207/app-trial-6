@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StudySprint — Smart Study Planner (IAIB 2026)</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --bg: #0b1120;
@@ -24,7 +24,6 @@
     html { scroll-behavior: smooth; }
     body { background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 3rem; }
 
-    /* Simple Sticky Study Pop-up: shows if today's required subject isn't logged yet; hides once logged */
     .sticky-directive-popup {
       position: sticky;
       top: 0;
@@ -95,7 +94,7 @@
       background: var(--surface-2); border: 1px solid var(--border);
       padding: 0.34rem 0.7rem; border-radius: 999px; font-size: 0.8rem;
     }
-    .exam-pill-box input { background: transparent; border: none; color: var(--text); font-size: 0.78rem; width: 122px; padding: 0; }
+    .exam-pill-box input { background: transparent; border: none; color: var(--text); font-size: 0.78rem; width: 122px; padding: 0; color-scheme: dark; }
     .dmy-hint { font-size: 0.72rem; color: #93c5fd; font-weight: 600; white-space: nowrap; }
     .countdown-badge { background: var(--accent); color: #fff; padding: 0.12rem 0.55rem; border-radius: 999px; font-weight: 700; font-size: 0.74rem; white-space: nowrap; }
 
@@ -195,6 +194,9 @@
     .alert-warn { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.35); color: #fcd34d; }
     .alert-info { background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.35); color: #93c5fd; }
     .alert-good { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35); color: #6ee7b7; }
+    .alert-urgent { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.6); color: #fecaca; font-weight: 700; animation: urgentPulse 1.8s infinite; }
+    @keyframes urgentPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.0); } 50% { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.22); } }
+    @media (prefers-reduced-motion: reduce) { .alert-urgent { animation: none; } }
     .coach-banner {
       background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.35);
       color: #c7d2fe; padding: 0.72rem 0.88rem; border-radius: 10px; font-size: 0.84rem;
@@ -233,6 +235,7 @@
     .arena-top { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
     .arena-top select { max-width: 190px; }
     .flashcard-box { background: var(--surface); border: 1px solid #334155; border-radius: 12px; padding: 0.9rem; display: flex; flex-direction: column; gap: 0.65rem; }
+    .flashcard-box .subj-badge { align-self: flex-start; }
     .card-q { font-size: 0.98rem; font-weight: 700; min-height: 2rem; }
     .answer-box { background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.35); color: #bfdbfe; padding: 0.6rem 0.75rem; border-radius: 8px; font-size: 0.86rem; }
     .quiz-feedback { padding: 0.52rem 0.75rem; border-radius: 8px; font-size: 0.84rem; font-weight: 700; }
@@ -330,6 +333,7 @@
     input, select {
       background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
       border-radius: 10px; padding: 0.5rem 0.7rem; font-size: 0.88rem; width: 100%;
+      color-scheme: dark;
     }
     input:focus, select:focus { outline: none; border-color: var(--accent); }
 
@@ -417,6 +421,27 @@
 
     .footer { text-align: center; padding: 1.4rem 1rem; font-size: 0.79rem; color: var(--muted); }
 
+    .how-body h3 { margin: 1rem 0 0.3rem; font-size: 0.95rem; color: #93c5fd; }
+    .how-body p, .how-body li { font-size: 0.85rem; color: #cbd5e1; }
+    .how-body ul { padding-left: 1.2rem; }
+    .formula { display: block; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.7rem; margin: 0.35rem 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.8rem; color: #bfdbfe; overflow-x: auto; white-space: nowrap; }
+
+    .plan-fab {
+      position: fixed; left: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 48;
+      background: var(--accent); color: #fff; border: none; border-radius: 999px;
+      padding: 0.7rem 1.1rem; font-size: 0.9rem; font-weight: 700; cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+    }
+    .plan-fab:hover { background: var(--accent-hover); }
+    .plan-popup {
+      position: fixed; left: 14px; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); z-index: 48;
+      width: min(360px, calc(100vw - 28px)); max-height: 60vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid #334155; border-radius: 14px; padding: 0.9rem;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; gap: 0.6rem;
+    }
+    .plan-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .plan-popup p { font-size: 0.86rem; color: #c7d2fe; white-space: pre-wrap; }
+
     @media (max-width: 920px) {
       .split-grid { grid-template-columns: 1fr; }
     }
@@ -432,14 +457,14 @@
   </style>
 </head>
 <body>
-  <!-- Simple Sticky Study Pop-up: visible until today's required subject is logged -->
+  <!-- Sticky study reminder: visible until today's required subject is logged -->
   <div id="stickyDirectivePopup" class="sticky-directive-popup hidden" role="region" aria-label="Study reminder">
     <div class="directive-inner">
       <div class="directive-copy">
         <span id="directiveModePill" class="directive-pill">Study Next</span>
-        <span id="directivePopupText">Study Maths today.</span>
+        <span id="directivePopupText"></span>
       </div>
-      <button type="button" id="directiveGoLogBtn" class="btn btn-popup">Log Subject</button>
+      <button type="button" id="directiveGoLogBtn" class="btn btn-popup">Log Session</button>
     </div>
   </div>
 
@@ -453,6 +478,18 @@
     </div>
 
     <div class="header-tools">
+      <div class="exam-pill-box">
+        <label for="stdSelect">Std</label>
+        <select id="stdSelect" style="width:auto;padding:0.2rem 0.4rem" aria-label="Your standard or class">
+          <option value="">Select</option>
+          <option>Std 5</option><option>Std 6</option><option>Std 7</option><option>Std 8</option>
+          <option>Std 9</option><option>Std 10</option><option>Std 11</option><option>Std 12</option><option>College</option>
+        </select>
+        <select id="boardSelect" style="width:auto;padding:0.2rem 0.4rem" aria-label="Your board">
+          <option value="">Board</option>
+          <option>CBSE</option><option>ICSE</option><option>State Board</option><option>IB / IGCSE</option>
+        </select>
+      </div>
       <div class="xp-pill">
         <span id="rankLabel">Beginner</span>
         <strong id="xpTotalText">0 XP</strong>
@@ -469,14 +506,15 @@
 
   <nav class="quick-nav" aria-label="Quick section jump">
     <a class="nav-pill" href="#streakSection">Streak &amp; Goal</a>
-    <a class="nav-pill primary-jump" href="#workspaceSection">Session Addon &amp; Graph</a>
+    <a class="nav-pill primary-jump" href="#workspaceSection">Session Add-on &amp; Graph</a>
     <a class="nav-pill" href="#toolsSplitSection">Exam Timetable &amp; Alerts</a>
     <a class="nav-pill" href="#flashcardsSection">Flashcards</a>
-    <a class="nav-pill" href="#historySection" onclick="openHistoryTab()">History Tab</a>
+    <a class="nav-pill" href="#historySection" onclick="openHistoryTab()">History</a>
+    <a class="nav-pill primary-jump" href="#aiSection">AI Coach</a>
+    <a class="nav-pill" href="#howSection" onclick="document.getElementById('howSection').open = true">How It Works</a>
   </nav>
 
   <main class="shell">
-    <!-- Top Goal with Fire Thing -->
     <section class="panel duo-panel" id="streakSection">
       <div class="panel-head">
         <h2>Streak Flame, Weekly Goal &amp; Daily Quests</h2>
@@ -522,11 +560,10 @@
       <div class="quests-grid" id="dailyQuestsBox"></div>
     </section>
 
-    <!-- Split 1: Left = Session Addon, Right = 7-Day Line Graph & Readiness -->
     <section class="split-grid" id="workspaceSection">
       <div class="panel log-panel" id="logSection">
         <div class="panel-head">
-          <h2 id="formHeading">Session Addon (+2 XP / min)</h2>
+          <h2 id="formHeading">Session Add-on (+2 XP / min)</h2>
           <div class="timer-widget">
             <span id="timerDisplay" class="timer-clock">00:00</span>
             <button type="button" id="timerToggleBtn" class="btn btn-timer">Start</button>
@@ -552,7 +589,7 @@
 
           <div class="split-row">
             <div class="control-block grow">
-              <label class="block-label" for="entryTopic">2. Topic</label>
+              <label class="block-label" for="entryTopic">2. Topic (optional)</label>
               <input type="text" id="entryTopic" placeholder="e.g., Algebra — Quadratic equations" maxlength="60" required />
             </div>
             <div class="control-block date-col">
@@ -598,7 +635,7 @@
       <div class="panel" id="dashboardSection">
         <div class="panel-head">
           <h2>Progress Graph (7-Day Line)</h2>
-          <span class="sub-tag" id="lineAnimStatus">Once/day draw</span>
+          <span class="sub-tag" id="lineAnimStatus">Animates on scroll</span>
         </div>
 
         <div class="kpi-row">
@@ -611,7 +648,7 @@
             <strong id="statCount">0</strong>
           </div>
           <div class="kpi-card">
-            <span>Low Confident</span>
+            <span>Lowest Confidence</span>
             <strong id="statWeakest">—</strong>
           </div>
         </div>
@@ -620,6 +657,17 @@
           <div class="chart-area">
             <canvas id="hoursChart"></canvas>
           </div>
+        </div>
+
+        <div class="graph-side-card">
+          <div class="panel-head" style="margin-bottom:0.5rem">
+            <h3 style="font-size:0.92rem">Study Time per Subject</h3>
+            <select id="subjectChartRange" style="width:auto;padding:0.25rem 0.5rem;font-size:0.78rem" aria-label="Subject chart range">
+              <option value="7">Last 7 days</option>
+              <option value="all">All time</option>
+            </select>
+          </div>
+          <div class="chart-area"><canvas id="subjectChart"></canvas></div>
         </div>
 
         <div class="readiness-section">
@@ -632,7 +680,6 @@
       </div>
     </section>
 
-    <!-- Split 2: Left = Exam Date Dropdown + Table (date | day | subject | preparation), Right = Smart Alerts & Coach -->
     <section class="split-grid" id="toolsSplitSection">
       <div class="panel" id="timetableSection">
         <div class="panel-head">
@@ -641,7 +688,7 @@
         </div>
 
         <div class="exam-picker-bar">
-          <label for="examScheduleDropdown">exam date</label>
+          <label for="examScheduleDropdown">Exam Date</label>
           <select id="examScheduleDropdown" aria-label="Select exam date from timetable">
             <option value="">All exam dates</option>
           </select>
@@ -650,12 +697,12 @@
         <form id="scheduleForm" novalidate>
           <div class="timetable-form-grid">
             <div class="filter-field">
-              <label for="schedDate">date (DD/MM/YYYY)</label>
+              <label for="schedDate">Date (DD/MM/YYYY)</label>
               <input type="date" id="schedDate" min="2020-01-01" max="2100-12-31" />
             </div>
 
             <div class="filter-field">
-              <label for="schedDay">day</label>
+              <label for="schedDay">Day</label>
               <select id="schedDay">
                 <option value="Monday">Monday</option>
                 <option value="Tuesday">Tuesday</option>
@@ -668,22 +715,20 @@
             </div>
 
             <div class="filter-field">
-              <label for="schedSubject">subject</label>
+              <label for="schedSubject">Subject</label>
               <select id="schedSubject">
-                <option value="Sci 1">Sci 1</option>
-                <option value="Off">Off (Holiday)</option>
-                <option value="Eng">Eng</option>
                 <option value="Maths">Maths</option>
                 <option value="Science">Science</option>
                 <option value="English">English</option>
                 <option value="History">History</option>
                 <option value="Geography">Geography</option>
+                <option value="Off">Off (Holiday)</option>
               </select>
             </div>
 
             <div class="filter-field">
-              <label for="schedPrep">preparation</label>
-              <input type="text" id="schedPrep" placeholder="e.g., Chapters & notes" maxlength="60" />
+              <label for="schedPrep">Preparation</label>
+              <input type="text" id="schedPrep" placeholder="e.g., Chapters &amp; notes" maxlength="60" />
             </div>
           </div>
 
@@ -695,11 +740,11 @@
           <table class="exam-table" aria-label="Exam timetable sorted chronologically by date, day, subject, and preparation">
             <thead>
               <tr>
-                <th>date</th>
-                <th>day</th>
-                <th>subject</th>
-                <th>preparation</th>
-                <th>action</th>
+                <th>Date</th>
+                <th>Day</th>
+                <th>Subject</th>
+                <th>Preparation</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody id="scheduleTableBody"></tbody>
@@ -717,7 +762,6 @@
       </div>
     </section>
 
-    <!-- Split 3: Create Flashcard + Self-Test Arena -->
     <section class="panel" id="flashcardsSection">
       <div class="panel-head">
         <h2>Custom Flashcard Self-Test (+25 XP &amp; Readiness Proof)</h2>
@@ -761,14 +805,14 @@
               <option value="History">History Deck</option>
               <option value="Geography">Geography Deck</option>
             </select>
-            <span id="deckCounter" class="muted-note">Card 1 of 1</span>
+            <span id="deckCounter" class="muted-note">0 cards</span>
           </div>
 
           <div id="flashcardStage" class="flashcard-box">
-            <span id="cardSubjectTag" class="subj-badge">Science</span>
-            <p id="cardQuestionText" class="card-q">Loading question...</p>
+            <span id="cardSubjectTag" class="subj-badge">—</span>
+            <p id="cardQuestionText" class="card-q"></p>
 
-            <input type="text" id="userQuizGuess" placeholder="Type your answer to test yourself..." />
+            <input type="text" id="userQuizGuess" placeholder="Type your answer, then press Enter or Flip &amp; Check" />
 
             <div id="cardAnswerReveal" class="answer-box hidden">
               <strong>Saved Answer:</strong> <span id="cardAnswerText"></span>
@@ -788,7 +832,95 @@
       </div>
     </section>
 
-    <!-- Extending Tab for Saved Study History -->
+    <section class="panel" id="aiSection">
+      <div class="panel-head">
+        <h2>AI Study Coach (Claude)</h2>
+        <span class="sub-tag">Optional</span>
+      </div>
+      <p class="muted-note" style="margin-bottom:0.7rem">Works without a key (built-in coach). Add your own Anthropic API key for AI-written plans and flashcards. The key is kept only in this browser tab (sessionStorage) and sent only to api.anthropic.com. The coach receives a summary of your stats, not your topic text.</p>
+      <div class="creator-row" style="margin-bottom:0.7rem">
+        <div class="filter-field">
+          <label for="aiKeyInput">Anthropic API Key</label>
+          <input type="password" id="aiKeyInput" placeholder="sk-ant-..." autocomplete="off" />
+        </div>
+        <div class="filter-field">
+          <label>&nbsp;</label>
+          <button type="button" class="btn btn-secondary" onclick="aiSaveKey()">Save Key for This Tab</button>
+        </div>
+      </div>
+      <div class="split-grid">
+        <div class="card-creator">
+          <h3>Today's Plan</h3>
+          <p class="muted-note">Uses your retention, confidence, exams and weekly hours.</p>
+          <button type="button" class="btn btn-primary ai-btn" onclick="aiCoach()">Get My Plan</button>
+        </div>
+        <div class="card-creator">
+          <h3>Generate Flashcards</h3>
+          <div class="creator-row">
+            <div class="filter-field">
+              <label for="aiSubject">Subject</label>
+              <select id="aiSubject">
+                <option value="Maths">Maths</option><option value="Science">Science</option><option value="English">English</option><option value="History">History</option><option value="Geography">Geography</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="aiTopic">Topic</label>
+              <input type="text" id="aiTopic" maxlength="80" placeholder="e.g., Newton's laws" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary ai-btn" onclick="aiCards()">Create 5 Cards</button>
+        </div>
+      </div>
+      <p id="aiStatus" class="muted-note" style="margin-top:0.6rem" role="status"></p>
+      <div id="aiOutput" class="coach-banner hidden" style="margin-top:0.5rem; white-space:pre-wrap"></div>
+    </section>
+
+    <details class="history-drawer" id="howSection">
+      <summary class="history-tab-trigger">
+        <span class="history-tab-title"><span>How It Works (Method &amp; Models)</span></span>
+        <span class="tab-chevron" aria-hidden="true">▾</span>
+      </summary>
+      <div class="history-tab-body how-body">
+        <h3>Problem</h3>
+        <p>Students study unevenly: they over-revise favourite subjects, forget older topics and lose track of exam dates. StudySprint turns self-logged sessions into a daily, data-driven "what should I study today?" decision.</p>
+
+        <h3>Pipeline</h3>
+        <ul>
+          <li><strong>Input:</strong> sessions (subject, topic, minutes, confidence 1-5), exam timetable, self-made flashcards.</li>
+          <li><strong>Models:</strong> XP and readiness scoring, forgetting-curve retention, spaced-repetition scheduling.</li>
+          <li><strong>Decision rule:</strong> if an exam is upcoming, study that subject (skipping Off days). Otherwise study the subject with the lowest estimated retention.</li>
+          <li><strong>Output:</strong> sticky reminder, coach message, streak, 7-day graph and readiness cards.</li>
+        </ul>
+
+        <h3>1. Forgetting-curve retention (Ebbinghaus model)</h3>
+        <span class="formula">R = e^(-t / S)</span>
+        <span class="formula">S = 1 + 1.5 &times; (avg confidence) + (total minutes / 120)  [days]</span>
+        <p>t = days since the subject was last studied. S is memory stability: higher confidence and more study time make memory decay more slowly. Subjects never logged have R = 0.</p>
+
+        <h3>2. Spaced repetition (Leitner-style boxes)</h3>
+        <span class="formula">Review gaps after each correct recall: 1 &rarr; 3 &rarr; 7 &rarr; 14 &rarr; 30 days. Wrong answer: back to today.</span>
+        <p>Cards that are due appear first when you press Next. Your typed answer is checked by normalisation plus edit-distance similarity (Levenshtein, &ge; 85% = match), and you confirm the result yourself, so there is no auto-awarded XP.</p>
+
+        <h3>3. Readiness and XP</h3>
+        <span class="formula">Readiness = Study (max 60) + Proof (max 40)</span>
+        <span class="formula">Study = min(40, minutes / 180 &times; 40) + (avg confidence / 5) &times; 20</span>
+        <span class="formula">Proof = min(40, 10 &times; verified flashcards)    XP = 2 &times; minutes + 25 &times; verified cards</span>
+
+        <h3>Engineering choices</h3>
+        <p>Vanilla JavaScript + Chart.js, no backend. All data stays in the browser's localStorage (private by design) with JSON export/import for backup. User text is HTML-escaped to prevent injection, and every input is validated (dates, ranges, future dates).</p>
+
+        <h3>AI layer (optional)</h3>
+        <p>Claude (claude-haiku-5-5) is used for two things: a short daily plan written from the computed statistics, and generating flashcards for a topic. The maths (retention, readiness, scheduling) stays deterministic and explainable; the AI only explains and generates. AI cards are validated, length-limited and saved as normal cards you can delete. The student supplies their own API key, which is fine for a prototype. A production version would call a backend proxy so keys are never in the browser.</p>
+
+        <h3>Limitations and future work</h3>
+        <ul>
+          <li>Constants (1.5, 120, 180, interval gaps) are reasonable heuristics, not fitted to data. Next step: learn S per student from quiz outcomes.</li>
+          <li>Confidence is self-reported, so it can be biased. Verified flashcards act as objective "proof".</li>
+          <li>Data lives on one device. Next step: optional account sync.</li>
+        </ul>
+      </div>
+    </details>
+
     <details class="history-drawer" id="historySection">
       <summary class="history-tab-trigger">
         <span class="history-tab-title">
@@ -797,6 +929,9 @@
         </span>
         <span class="history-tools" onclick="event.stopPropagation()">
           <button type="button" id="clearFiltersBtn" class="btn btn-secondary">Clear Filters</button>
+          <button type="button" id="exportBtn" class="btn btn-secondary">Export Data</button>
+          <button type="button" id="importBtn" class="btn btn-secondary">Import Data</button>
+          <input type="file" id="importFile" accept="application/json" class="hidden" />
           <button type="button" id="loadSampleBtn" class="btn btn-secondary">Reset Sample Data</button>
           <span class="tab-chevron" aria-hidden="true">▾</span>
         </span>
@@ -835,6 +970,16 @@
     </details>
   </main>
 
+  <button type="button" id="planFab" class="plan-fab" onclick="openPlan()">🧠 My Plan</button>
+  <div id="planPopup" class="plan-popup hidden" role="dialog" aria-label="Your study plan">
+    <div class="plan-head">
+      <strong>Your Study Plan</strong>
+      <button type="button" class="btn btn-secondary" onclick="closePlan()" aria-label="Close plan">✕</button>
+    </div>
+    <p id="planPopupText"></p>
+    <button type="button" class="btn btn-primary" onclick="openPlan()">Refresh Plan</button>
+  </div>
+
   <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
   <footer class="footer">
@@ -844,15 +989,16 @@
   <script>
     const ENTRIES_KEY = "iaib_studysprint_entries_v4";
     const GOAL_KEY = "iaib_studysprint_goal_v2";
-    const EXAM_KEY = "iaib_studysprint_exam_v2";
-    const SCHEDULE_KEY = "iaib_studysprint_schedule_v8";
+    const EXAM_KEY = "iaib_studysprint_exam_v3";
+    const SCHEDULE_KEY = "iaib_studysprint_schedule_v9";
     const CARDS_KEY = "iaib_studysprint_cards_v2";
     const PROOF_KEY = "iaib_studysprint_proof_v2";
     const LINE_ANIM_DAY_KEY = "iaib_studysprint_line_anim_day_v1";
 
     const SUBJECTS = ["Maths", "Science", "English", "History", "Geography"];
-    const TIMETABLE_SUBJECTS = ["Sci 1", "Off", "Eng", "Maths", "Science", "English", "History", "Geography"];
+    const TIMETABLE_SUBJECTS = [...SUBJECTS, "Off"];
     const MILESTONES = [3, 7, 14, 30];
+    const OFF_NOTE = "Holiday / Off day";
 
     let chartRef = null;
     let timerInterval = null;
@@ -860,6 +1006,17 @@
     let currentCardIndex = 0;
     let toastTimeout = null;
     let currentRequiredSubject = "Maths";
+
+    /* localStorage can throw (private mode, blocked storage); fail safely */
+    function storeGet(key) {
+      try { return localStorage.getItem(key); } catch { return null; }
+    }
+    function storeSet(key, val) {
+      try { localStorage.setItem(key, val); } catch {}
+    }
+    function storeRemove(key) {
+      try { localStorage.removeItem(key); } catch {}
+    }
 
     function openHistoryTab() {
       const drawer = document.getElementById("historySection");
@@ -891,6 +1048,7 @@
         gain.connect(ctx.destination);
         osc.start();
         osc.stop(ctx.currentTime + 0.25);
+        osc.onended = () => ctx.close();
       } catch {}
     }
 
@@ -901,7 +1059,8 @@
       return `${y}-${m}-${d}`;
     }
 
-    function daysAgoIso(offsetDays) {
+    /* offset in days from today: negative = past, positive = future */
+    function daysFromToday(offsetDays) {
       const dt = new Date();
       dt.setDate(dt.getDate() + offsetDays);
       return toLocalIsoDate(dt);
@@ -910,7 +1069,7 @@
     function nextWeekdayIso(targetDayName) {
       const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
       const targetIdx = days.indexOf(targetDayName);
-      if (targetIdx === -1) return daysAgoIso(1);
+      if (targetIdx === -1) return daysFromToday(1);
       for (let i = 1; i <= 7; i++) {
         const cand = new Date();
         cand.setDate(cand.getDate() + i);
@@ -918,7 +1077,7 @@
           return toLocalIsoDate(cand);
         }
       }
-      return daysAgoIso(1);
+      return daysFromToday(1);
     }
 
     function formatDateMonthYear(isoStr) {
@@ -934,28 +1093,34 @@
     }
 
     function daysBetween(olderIso, newerIso) {
-      const a = new Date(olderIso + "T00:00:00");
-      const b = new Date(newerIso + "T00:00:00");
-      return Math.round((b - a) / (1000 * 60 * 60 * 24));
+      const [y1, m1, d1] = olderIso.split("-").map(Number);
+      const [y2, m2, d2] = newerIso.split("-").map(Number);
+      /* UTC avoids off-by-one errors around daylight-saving changes */
+      return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
     }
 
     function isValidCalendarDate(isoStr) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return false;
+      if (typeof isoStr !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return false;
       const [y, m, d] = isoStr.split("-").map(Number);
       if (y < 2020 || y > 2100) return false;
       const dt = new Date(y, m - 1, d);
       return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
     }
 
+    function isOffSubject(subject) {
+      return String(subject || "").trim().toLowerCase() === "off";
+    }
+
     function normalizeLoggerSubject(rawSubj) {
       if (!rawSubj) return "Maths";
+      if (SUBJECTS.includes(rawSubj)) return rawSubj;
       const s = String(rawSubj).toLowerCase();
       if (s.includes("sci")) return "Science";
       if (s.includes("eng")) return "English";
       if (s.includes("math")) return "Maths";
       if (s.includes("hist")) return "History";
       if (s.includes("geo")) return "Geography";
-      return SUBJECTS.includes(rawSubj) ? rawSubj : "Maths";
+      return "Maths";
     }
 
     function sortChronologically(slots) {
@@ -969,22 +1134,24 @@
 
     function createSampleEntries() {
       return [
-        { id: "s1", date: daysAgoIso(-1), subject: "English", topic: "Reading comprehension practice", minutes: 40, confidence: 4 },
-        { id: "s2", date: daysAgoIso(-2), subject: "History", topic: "Modern world timelines", minutes: 50, confidence: 2 },
-        { id: "s3", date: daysAgoIso(-4), subject: "Science", topic: "Chemical reactions & equations", minutes: 60, confidence: 3 }
+        { id: "s1", date: daysFromToday(-1), subject: "English", topic: "Reading comprehension practice", minutes: 40, confidence: 4 },
+        { id: "s2", date: daysFromToday(-2), subject: "History", topic: "Modern world timelines", minutes: 50, confidence: 2 },
+        { id: "s3", date: daysFromToday(-4), subject: "Science", topic: "Chemical reactions & equations", minutes: 60, confidence: 3 }
       ];
     }
 
+    function nextWeekdayAfterWeek(name) {
+      const d = new Date(nextWeekdayIso(name) + "T00:00:00");
+      d.setDate(d.getDate() + 7);
+      return toLocalIsoDate(d);
+    }
+
     function createSampleSchedule() {
-      const monDate = nextWeekdayIso("Monday");
-      const tueDate = nextWeekdayIso("Tuesday");
-      const wedDate = nextWeekdayIso("Wednesday");
-      const thuDate = nextWeekdayIso("Thursday");
       return sortChronologically([
-        { id: "sch_mon", date: monDate, day: "Monday", subject: "Sci 1", topic: "Science 1 exam" },
-        { id: "sch_tue", date: tueDate, day: "Tuesday", subject: "Off", topic: "Holiday / Off day" },
-        { id: "sch_wed", date: wedDate, day: "Wednesday", subject: "Eng", topic: "English exam" },
-        { id: "sch_thu", date: thuDate, day: "Thursday", subject: "Maths", topic: "Maths exam" }
+        { id: "sch_mon", date: nextWeekdayAfterWeek("Monday"), day: "Monday", subject: "Science", topic: "Science exam" },
+        { id: "sch_tue", date: nextWeekdayAfterWeek("Tuesday"), day: "Tuesday", subject: "Off", topic: OFF_NOTE },
+        { id: "sch_wed", date: nextWeekdayAfterWeek("Wednesday"), day: "Wednesday", subject: "English", topic: "English exam" },
+        { id: "sch_thu", date: nextWeekdayAfterWeek("Thursday"), day: "Thursday", subject: "Maths", topic: "Maths exam" }
       ]);
     }
 
@@ -997,11 +1164,11 @@
       ];
     }
 
-    function getEntries() {
-      const raw = localStorage.getItem(ENTRIES_KEY);
+    function readList(key, makeDefaults) {
+      const raw = storeGet(key);
       if (!raw) {
-        const defaults = createSampleEntries();
-        setEntries(defaults);
+        const defaults = makeDefaults();
+        storeSet(key, JSON.stringify(defaults));
         return defaults;
       }
       try {
@@ -1011,51 +1178,33 @@
         return [];
       }
     }
-    function setEntries(list) { localStorage.setItem(ENTRIES_KEY, JSON.stringify(list)); }
+
+    function getEntries() {
+      return readList(ENTRIES_KEY, createSampleEntries).filter(e =>
+        e && typeof e.date === "string" && typeof e.topic === "string" && typeof e.subject === "string"
+      );
+    }
+    function setEntries(list) { storeSet(ENTRIES_KEY, JSON.stringify(list)); }
 
     function getSchedule() {
-      const raw = localStorage.getItem(SCHEDULE_KEY);
-      if (!raw) {
-        const defaults = createSampleSchedule();
-        setSchedule(defaults);
-        return defaults;
-      }
-      try {
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? sortChronologically(parsed) : [];
-      } catch {
-        return [];
-      }
+      return sortChronologically(readList(SCHEDULE_KEY, createSampleSchedule));
     }
     function setSchedule(list) {
-      localStorage.setItem(SCHEDULE_KEY, JSON.stringify(sortChronologically(list)));
+      storeSet(SCHEDULE_KEY, JSON.stringify(sortChronologically(list)));
     }
 
-    function getCards() {
-      const raw = localStorage.getItem(CARDS_KEY);
-      if (!raw) {
-        const defaults = createSampleCards();
-        setCards(defaults);
-        return defaults;
-      }
-      try {
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    }
-    function setCards(list) { localStorage.setItem(CARDS_KEY, JSON.stringify(list)); }
+    function getCards() { return readList(CARDS_KEY, createSampleCards); }
+    function setCards(list) { storeSet(CARDS_KEY, JSON.stringify(list)); }
 
     function getProofMap() {
       try {
-        const parsed = JSON.parse(localStorage.getItem(PROOF_KEY) || "{}");
+        const parsed = JSON.parse(storeGet(PROOF_KEY) || "{}");
         return parsed && typeof parsed === "object" ? parsed : {};
       } catch {
         return {};
       }
     }
-    function setProofMap(map) { localStorage.setItem(PROOF_KEY, JSON.stringify(map)); }
+    function setProofMap(map) { storeSet(PROOF_KEY, JSON.stringify(map)); }
 
     function isInLast7Days(isoDate) {
       const end = new Date();
@@ -1092,88 +1241,129 @@
       });
     }
 
+    window.startSprint = function(subj, mins) {
+      const m = Math.max(5, Math.min(120, Number(mins) || 15));
+      quickReviseSubject(subj);
+      document.getElementById("entryMinutes").value = m;
+      syncDurationChips(m);
+      clearInterval(timerInterval);
+      timerInterval = null;
+      elapsedSeconds = 0;
+      document.getElementById("timerDisplay").textContent = "00:00";
+      document.getElementById("timerToggleBtn").textContent = "Start";
+      document.getElementById("timerToggleBtn").click();
+      showToast(`Sprint started: ${m} min of ${normalizeLoggerSubject(subj)}. Press Use when done, then Add Session.`);
+    };
+
     window.quickReviseSubject = function(subj) {
       selectSubjectPill(subj);
       const clean = normalizeLoggerSubject(subj);
       document.getElementById("entryTopic").value = `${clean} — Study Session`;
       document.getElementById("entryMinutes").value = 45;
-      document.getElementById("entryDate").value = daysAgoIso(0);
+      document.getElementById("entryDate").value = daysFromToday(0);
       syncDurationChips(45);
       document.getElementById("logSection").scrollIntoView({ behavior: "smooth" });
-      showToast(`Selected ${clean} — log to clear reminder`);
+      showToast(`Selected ${clean} — log it to clear the reminder`);
     };
 
     function checkInputs(date, subject, topic, minutes, confidence) {
       if (!date || !isValidCalendarDate(date)) return "Please enter a valid date (DD/MM/YYYY, year 2020–2100).";
-      if (date > daysAgoIso(0)) return "Date cannot be in the future.";
+      if (date > daysFromToday(0)) return "Date cannot be in the future.";
       if (!SUBJECTS.includes(subject)) return "Please choose a valid subject.";
-      if (!topic || topic.trim().length < 2) return "Topic is required (at least 2 characters).";
-      if (!Number.isFinite(minutes) || minutes < 1 || minutes > 600) {
-        return "Minutes studied must be a positive number between 1 and 600.";
+      if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) {
+        return "Minutes studied must be a whole number between 1 and 600.";
       }
-      if (!Number.isFinite(confidence) || confidence < 1 || confidence > 5) {
+      if (!Number.isInteger(confidence) || confidence < 1 || confidence > 5) {
         return "Confidence rating must be between 1 and 5.";
       }
       return "";
     }
 
+    /* Weakest subject = lowest average of recorded confidence ratings (subjects with no logs are ignored). */
     function getLowestConfidenceSubject(allEntries) {
       let lowestSubj = "Maths";
       let minAvg = Infinity;
 
       SUBJECTS.forEach(subj => {
         const logs = allEntries.filter(e => e.subject === subj);
-        const avg = logs.length
-          ? logs.reduce((acc, item) => acc + Number(item.confidence), 0) / logs.length
-          : 0;
+        if (!logs.length) return;
+        const avg = logs.reduce((acc, item) => acc + Number(item.confidence), 0) / logs.length;
         if (avg < minAvg) {
           minAvg = avg;
           lowestSubj = subj;
         }
       });
 
-      return { subject: lowestSubj, avgConfidence: minAvg };
+      const hasLogs = minAvg !== Infinity;
+      return { subject: lowestSubj, avgConfidence: hasLogs ? minAvg : 0, hasLogs };
+    }
+
+    /* Ebbinghaus forgetting curve: R = e^(-t/S), S grows with confidence and study time */
+    function getRetention(allEntries, subj) {
+      const logs = allEntries.filter(e => e.subject === subj && isValidCalendarDate(e.date));
+      if (!logs.length) return 0;
+      const last = logs.map(e => e.date).sort().pop();
+      const t = Math.max(0, daysBetween(last, daysFromToday(0)));
+      const avgConf = logs.reduce((a, e) => a + Number(e.confidence || 0), 0) / logs.length;
+      const mins = logs.reduce((a, e) => a + Number(e.minutes || 0), 0);
+      const S = 1 + 1.5 * avgConf + mins / 120;
+      return Math.round(100 * Math.exp(-t / S));
+    }
+
+    const REVIEW_DAYS = [1, 3, 7, 14, 30];
+    function scheduleReview(id, correct) {
+      const cards = getCards();
+      const c = cards.find(x => x.id === id);
+      if (!c) return "";
+      c.box = correct ? Math.min(REVIEW_DAYS.length, (c.box || 0) + 1) : 0;
+      c.due = correct ? daysFromToday(REVIEW_DAYS[c.box - 1]) : daysFromToday(0);
+      setCards(cards);
+      return c.due;
     }
 
     function getStudyDirective(allEntries, slots) {
-      const todayIso = daysAgoIso(0);
+      const todayIso = daysFromToday(0);
       const upcoming = sortChronologically(slots).filter(s => s.date && s.date >= todayIso);
-      const isOff = (s) => String(s.subject || "").trim().toLowerCase() === "off";
 
       if (upcoming.length > 0) {
         const next = upcoming[0];
-        if (isOff(next) && upcoming.length >= 2) {
-          const afterOff = upcoming[1];
-          const subj = normalizeLoggerSubject(afterOff.subject);
+        if (isOffSubject(next)) {
+          /* Off day: prepare for the next real exam after it */
+          const afterOff = upcoming.slice(1).find(s => !isOffSubject(s));
+          if (afterOff) {
+            return {
+              mode: "Exam Mode",
+              subject: normalizeLoggerSubject(afterOff.subject),
+              reason: `${next.day} (${formatDateMonthYear(next.date)}) is Off. Next exam is ${afterOff.subject} on ${afterOff.day} (${formatDateMonthYear(afterOff.date)}).`,
+              isExam: true
+            };
+          }
+        } else {
           return {
-            mode: "EXAM MODE",
-            subject: subj,
-            reason: `${next.day} (${formatDateMonthYear(next.date)}) is Off — next-next exam is ${afterOff.subject} on ${afterOff.day} (${formatDateMonthYear(afterOff.date)}).`,
-            isExam: true
-          };
-        }
-        if (!isOff(next)) {
-          const subj = normalizeLoggerSubject(next.subject);
-          return {
-            mode: "EXAM MODE",
-            subject: subj,
+            mode: "Exam Mode",
+            subject: normalizeLoggerSubject(next.subject),
             reason: `Next exam is ${next.subject} on ${next.day} (${formatDateMonthYear(next.date)}).`,
             isExam: true
           };
         }
       }
 
-      const low = getLowestConfidenceSubject(allEntries);
+      let worst = SUBJECTS[0];
+      let worstR = 101;
+      SUBJECTS.forEach(sub => {
+        const r = getRetention(allEntries, sub);
+        if (r < worstR) { worstR = r; worst = sub; }
+      });
       return {
-        mode: "REVISE LOW CONFIDENT",
-        subject: low.subject,
-        reason: `Exams done — revise your lowest-confidence subject: ${low.subject}.`,
+        mode: "Revise Weakest",
+        subject: worst,
+        reason: `${slots.length ? "No upcoming exams." : "No exams scheduled."} Estimated memory retention of ${worst} is ${worstR}%, the lowest of all subjects.`,
         isExam: false
       };
     }
 
     function updateStudyPopup(allEntries, slots) {
-      const todayIso = daysAgoIso(0);
+      const todayIso = daysFromToday(0);
       const directive = getStudyDirective(allEntries, slots);
       currentRequiredSubject = directive.subject;
 
@@ -1181,6 +1371,7 @@
         e => e.date === todayIso && normalizeLoggerSubject(e.subject) === directive.subject
       );
 
+      document.title = loggedToday ? "✅ StudySprint: done for today" : `⏰ Study ${directive.subject} now! StudySprint`;
       const popup = document.getElementById("stickyDirectivePopup");
       if (loggedToday) {
         popup.classList.add("hidden");
@@ -1192,19 +1383,20 @@
 
       document.getElementById("directiveModePill").textContent = directive.mode;
       document.getElementById("directivePopupText").textContent =
-        `Study ${directive.subject} today — ${directive.reason}`;
-      document.getElementById("directiveGoLogBtn").textContent = `Log ${directive.subject}`;
+        `Study ${directive.subject} today. ${directive.reason}`;
+      document.getElementById("directiveGoLogBtn").textContent = `▶ Start ${directive.subject} sprint`;
       return { directive, loggedToday: false };
     }
 
     function drawGamification(allEntries) {
-      const todayIso = daysAgoIso(0);
+      const todayIso = daysFromToday(0);
       const uniqueDates = new Set(allEntries.map(e => e.date));
       const ignitedToday = uniqueDates.has(todayIso);
 
+      /* Streak counts back from today; if today isn't logged yet, yesterday keeps it alive */
       let streak = 0;
       for (let offset = 0; offset >= -365; offset--) {
-        const dayIso = daysAgoIso(offset);
+        const dayIso = daysFromToday(offset);
         if (uniqueDates.has(dayIso)) {
           streak++;
         } else if (offset === 0) {
@@ -1214,7 +1406,7 @@
         }
       }
 
-      const nextGoal = MILESTONES.find(m => streak < m) || 30;
+      const nextGoal = MILESTONES.find(m => streak < m) || MILESTONES[MILESTONES.length - 1];
       const pctToMilestone = Math.min(100, Math.round((streak / nextGoal) * 100));
 
       const heroFlame = document.getElementById("heroFlame");
@@ -1231,7 +1423,9 @@
       } else {
         document.getElementById("flameStatusTag").textContent = "Log today to ignite!";
         document.getElementById("heroStreakSub").textContent =
-          "Log a study session today to ignite your flame and protect your streak!";
+          streak > 0
+            ? "Log a study session today to keep your streak alive!"
+            : "Log a study session today to ignite your flame!";
       }
 
       document.getElementById("streakBarFill").style.width = `${pctToMilestone}%`;
@@ -1240,7 +1434,7 @@
         chip.classList.toggle("reached", streak >= targetDays);
       });
 
-      const totalMinsAllTime = allEntries.reduce((sum, e) => sum + Number(e.minutes), 0);
+      const totalMinsAllTime = allEntries.reduce((sum, e) => sum + Number(e.minutes || 0), 0);
       const proofMap = getProofMap();
       const totalPassedCards = Object.values(proofMap).reduce((sum, v) => sum + Number(v || 0), 0);
       const totalXp = totalMinsAllTime * 2 + totalPassedCards * 25;
@@ -1256,7 +1450,7 @@
 
       const todayMins = allEntries
         .filter(e => e.date === todayIso)
-        .reduce((sum, e) => sum + Number(e.minutes), 0);
+        .reduce((sum, e) => sum + Number(e.minutes || 0), 0);
       const studiedScienceRecently = allEntries.some(
         e => e.subject === "Science" && daysBetween(e.date, todayIso) < 3
       );
@@ -1277,7 +1471,25 @@
         .join("");
     }
 
-    function drawAlertsAndCoach(directiveState, weekHours, goalHours, weakestSubject) {
+    /* Exam period = the next timetable date is today or within the next 7 days */
+    function isExamPeriod(slots) {
+      const today = daysFromToday(0);
+      const upcoming = slots.filter(s => s.date && s.date >= today).map(s => s.date).sort();
+      return upcoming.length > 0 && daysBetween(today, upcoming[0]) <= 7;
+    }
+
+    function getStreakDays(allEntries) {
+      const dates = new Set(allEntries.map(e => e.date));
+      let streak = 0;
+      for (let o = 0; o >= -365; o--) {
+        if (dates.has(daysFromToday(o))) streak++;
+        else if (o === 0) continue;
+        else break;
+      }
+      return streak;
+    }
+
+    function drawAlertsAndCoach(directiveState, weekHours, goalHours, weakestSubject, allEntries) {
       const box = document.getElementById("alertsBox");
       const coachBox = document.getElementById("coachBox");
       const { directive, loggedToday } = directiveState;
@@ -1286,30 +1498,78 @@
       if (!loggedToday) {
         cards.push({
           kind: "warn",
-          text: `Today's Target: Study ${directive.subject} — ${directive.reason}`,
+          text: `Today's Target: Study ${directive.subject}. ${directive.reason}`,
           actionSubject: directive.subject,
           actionLabel: `Log ${directive.subject}`
         });
       } else {
         cards.push({
           kind: "good",
-          text: `Done for today! You logged ${directive.subject}, so the reminder pop-up is cleared.`
+          text: `Done for today! You logged ${directive.subject}, so the reminder is cleared.`
         });
       }
 
+      const examPeriod = isExamPeriod(getSchedule());
       const shortfall = +(goalHours - weekHours).toFixed(1);
-      if (shortfall > 0) {
+      if (examPeriod) {
+        cards.push({ kind: "info", text: "📚 Exam period: your weekly study-hours target is paused. Focus on your next exam." });
+      } else if (shortfall > 0) {
         cards.push({
           kind: "info",
-          text: `You’re ${shortfall} hours short of this week’s target (${goalHours}h goal over last 7 days).`,
+          text: `You're ${shortfall} hours short of this week's target (${goalHours}h goal over the last 7 days).`,
           actionSubject: weakestSubject || "Maths",
           actionLabel: `Log ${weakestSubject || "Maths"}`
         });
       } else {
         cards.push({
           kind: "good",
-          text: `Weekly target reached! You’ve studied ${weekHours.toFixed(1)}h against your ${goalHours}h goal.`
+          text: `Weekly target reached! You've studied ${weekHours.toFixed(1)}h against your ${goalHours}h goal.`
         });
+      }
+
+      const nowIso = daysFromToday(0);
+      const doneToday = allEntries.some(e => e.date === nowIso);
+      const streakNow = getStreakDays(allEntries);
+      const todayMins = allEntries.filter(e => e.date === nowIso).reduce((a, e) => a + Number(e.minutes || 0), 0);
+      const perDay = goalHours / 7;
+      const needMins = Math.max(0, Math.ceil(perDay * 60 - todayMins));
+
+      if (!examPeriod && needMins > 0) {
+        cards.push({
+          kind: "info",
+          text: `Today's pace: ${needMins} more minutes keeps you on track for your ${goalHours}h goal (${perDay.toFixed(1)}h/day).`,
+          actionSubject: directive.subject,
+          actionLabel: `Log ${directive.subject}`,
+          sprintMins: Math.min(needMins, 45)
+        });
+      }
+      if (!doneToday && streakNow > 0) {
+        cards.unshift({
+          kind: "urgent",
+          text: `🔥 Your ${streakNow}-day streak ends at midnight! Just 10 minutes keeps it alive.`,
+          actionSubject: directive.subject,
+          actionLabel: `Log ${directive.subject}`,
+          sprintMins: 10
+        });
+      }
+
+      /* Date-based alerts: any subject not studied for 3+ days (or never) */
+      const todayIso = daysFromToday(0);
+      const stale = SUBJECTS.map(sub => {
+        const dates = allEntries.filter(e => e.subject === sub && isValidCalendarDate(e.date)).map(e => e.date).sort();
+        return { sub, days: dates.length ? daysBetween(dates[dates.length - 1], todayIso) : 9999 };
+      }).filter(x => x.days >= 3).sort((a, b) => b.days - a.days).slice(0, 3);
+
+      stale.forEach(x => cards.push({
+        kind: "warn",
+        text: x.days === 9999
+          ? `You haven't logged any ${x.sub} sessions yet. Time to start!`
+          : `You haven't studied ${x.sub} for ${x.days} days. Time to revise it!`,
+        actionSubject: x.sub,
+        actionLabel: `Log ${x.sub}`
+      }));
+      if (!stale.length) {
+        cards.push({ kind: "good", text: "Great balance! Every subject was studied in the last 3 days." });
       }
 
       box.innerHTML = cards
@@ -1317,7 +1577,10 @@
           <div class="alert alert-${m.kind}">
             <span>${escapeText(m.text)}</span>
             ${m.actionSubject
-              ? `<button type="button" class="btn btn-secondary" onclick="quickReviseSubject('${escapeText(m.actionSubject)}')">${escapeText(m.actionLabel)}</button>`
+              ? `<span class="row-actions">
+                   <button type="button" class="btn btn-primary" onclick="startSprint('${escapeText(m.actionSubject)}', ${Number(m.sprintMins || 15)})">▶ Start ${Number(m.sprintMins || 15)}-min sprint</button>
+                   <button type="button" class="btn btn-secondary" onclick="quickReviseSubject('${escapeText(m.actionSubject)}')">${escapeText(m.actionLabel)}</button>
+                 </span>`
               : ""}
           </div>
         `)
@@ -1325,7 +1588,7 @@
 
       coachBox.innerHTML = loggedToday
         ? `<strong>Study Coach:</strong> ${escapeText(directive.subject)} is logged for today! Keep your streak going or review <strong>${escapeText(weakestSubject || "Maths")}</strong>.`
-        : `<strong>Study Coach:</strong> ${escapeText(directive.reason)} Log a <strong>${escapeText(directive.subject)}</strong> session today to clear the pop-up.`;
+        : `<strong>Study Coach:</strong> ${escapeText(directive.reason)} Log a <strong>${escapeText(directive.subject)}</strong> session today to clear the reminder.`;
     }
 
     function drawSubjectReadiness(allEntries) {
@@ -1334,9 +1597,9 @@
 
       grid.innerHTML = SUBJECTS.map(subj => {
         const subjLogs = allEntries.filter(e => e.subject === subj);
-        const totalMins = subjLogs.reduce((sum, e) => sum + Number(e.minutes), 0);
+        const totalMins = subjLogs.reduce((sum, e) => sum + Number(e.minutes || 0), 0);
         const avgConf = subjLogs.length
-          ? subjLogs.reduce((sum, e) => sum + Number(e.confidence), 0) / subjLogs.length
+          ? subjLogs.reduce((sum, e) => sum + Number(e.confidence || 0), 0) / subjLogs.length
           : 0;
 
         const timeScore = Math.min(40, Math.round((totalMins / 180) * 40));
@@ -1358,37 +1621,38 @@
               <div class="meter-fill" style="width:${totalPct}%"></div>
             </div>
             <div class="ready-sub">Study: ${studyPct}%/60% &bull; Proof: ${proofPct}%/40%</div>
+            <div class="ready-sub">Memory retention: ${getRetention(allEntries, subj)}%</div>
           </div>
         `;
       }).join("");
     }
 
-    function drawLineChart(allEntries) {
-      const todayIso = daysAgoIso(0);
+    let lineAnimToken = 0;
+    function drawLineChart(allEntries, forceAnimate) {
+      const canvas = document.getElementById("hoursChart");
+      const statusEl = document.getElementById("lineAnimStatus");
+      if (typeof Chart === "undefined") {
+        statusEl.textContent = "Chart unavailable offline";
+        return;
+      }
+
+      const todayIso = daysFromToday(0);
       const dayLabels = [];
       const dailyHours = [];
 
       for (let offset = -6; offset <= 0; offset++) {
-        const iso = daysAgoIso(offset);
+        const iso = daysFromToday(offset);
         const wd = weekdayFromIso(iso).slice(0, 3);
         dayLabels.push(`${wd} ${formatDateMonthYear(iso).slice(0, 5)}`);
 
         const mins = allEntries
           .filter(e => e.date === iso)
-          .reduce((acc, cur) => acc + Number(cur.minutes), 0);
+          .reduce((acc, cur) => acc + Number(cur.minutes || 0), 0);
         dailyHours.push(+(mins / 60).toFixed(2));
       }
 
-      const animatedToday = localStorage.getItem(LINE_ANIM_DAY_KEY) === todayIso;
-      const shouldAnimateOnceToday = !animatedToday;
-      const statusEl = document.getElementById("lineAnimStatus");
-
-      if (shouldAnimateOnceToday) {
-        localStorage.setItem(LINE_ANIM_DAY_KEY, todayIso);
-        statusEl.textContent = "Animating once today";
-      } else {
-        statusEl.textContent = "Stationary today";
-      }
+      const shouldAnimateOnceToday = !!forceAnimate;
+      statusEl.textContent = "Animates when scrolled into view";
 
       const totalDuration = 1300;
       const delayBetweenPoints = totalDuration / Math.max(1, dailyHours.length);
@@ -1397,11 +1661,42 @@
           ? ctx.chart.scales.y.getPixelForValue(0)
           : ctx.chart.getDatasetMeta(ctx.datasetIndex).data[ctx.index - 1].getProps(["y"], true).y;
 
-      const ctx = document.getElementById("hoursChart").getContext("2d");
+      const token = ++lineAnimToken;
+      const reveal = { p: shouldAnimateOnceToday ? 0 : 1 };
+      /* smooth reveal: the line and dots are uncovered left to right with easing */
+      const revealPlugin = {
+        id: "reveal",
+        beforeDatasetsDraw(chart) {
+          if (reveal.p >= 1) return;
+          const a = chart.chartArea;
+          chart.ctx.save();
+          chart.ctx.beginPath();
+          chart.ctx.rect(a.left - 12, 0, (a.right - a.left + 24) * reveal.p, chart.height);
+          chart.ctx.clip();
+        },
+        afterDatasetsDraw(chart) {
+          if (reveal.p < 1) chart.ctx.restore();
+        },
+        afterInit(chart) {
+          if (reveal.p >= 1) return;
+          const startT = performance.now();
+          const duration = 1800;
+          const tick = now => {
+            if (token !== lineAnimToken || !chart.ctx) return;
+            const t = Math.min(1, (now - startT) / duration);
+            reveal.p = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+            chart.draw();
+            if (t < 1) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }
+      };
+
       if (chartRef) chartRef.destroy();
 
-      chartRef = new Chart(ctx, {
+      chartRef = new Chart(canvas.getContext("2d"), {
         type: "line",
+        plugins: [revealPlugin],
         data: {
           labels: dayLabels,
           datasets: [{
@@ -1421,38 +1716,39 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: shouldAnimateOnceToday
-            ? {
-                x: {
-                  type: "number",
-                  easing: "linear",
-                  duration: delayBetweenPoints,
-                  from: NaN,
-                  delay(context) {
-                    if (context.type !== "data" || context.xStarted) return 0;
-                    context.xStarted = true;
-                    return context.index * delayBetweenPoints;
-                  }
-                },
-                y: {
-                  type: "number",
-                  easing: "easeOutQuart",
-                  duration: delayBetweenPoints,
-                  from: previousY,
-                  delay(context) {
-                    if (context.type !== "data" || context.yStarted) return 0;
-                    context.yStarted = true;
-                    return context.index * delayBetweenPoints;
-                  }
-                }
-              }
-            : false,
+          animation: false,
           plugins: {
             legend: { labels: { color: "#cbd5e1" } }
           },
           scales: {
             x: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
-            y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }
+            y: { beginAtZero: true, title: { display: true, text: "Hours", color: "#94a3b8" }, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }
+          }
+        }
+      });
+    }
+
+    let subjectChartRef = null;
+    function drawSubjectChart(allEntries) {
+      const canvas = document.getElementById("subjectChart");
+      if (!canvas || typeof Chart === "undefined") return;
+      const range = document.getElementById("subjectChartRange").value;
+      const pool = range === "all" ? allEntries : allEntries.filter(e => isInLast7Days(e.date));
+      const hours = SUBJECTS.map(sub =>
+        +(pool.filter(e => e.subject === sub).reduce((a, e) => a + Number(e.minutes || 0), 0) / 60).toFixed(2));
+      if (subjectChartRef) subjectChartRef.destroy();
+      subjectChartRef = new Chart(canvas.getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: SUBJECTS,
+          datasets: [{ label: "Hours", data: hours, backgroundColor: ["#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444"], borderRadius: 6 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
+            y: { beginAtZero: true, title: { display: true, text: "Hours", color: "#94a3b8" }, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }
           }
         }
       });
@@ -1462,28 +1758,85 @@
       drawGamification(allEntries);
       drawSubjectReadiness(allEntries);
 
-      const goalHours = parseFloat(localStorage.getItem(GOAL_KEY)) || 10;
-      document.getElementById("goalHoursInput").value = goalHours;
+      const goalHours = parseFloat(storeGet(GOAL_KEY)) || 10;
+      const goalInput = document.getElementById("goalHoursInput");
+      if (document.activeElement !== goalInput) goalInput.value = goalHours;
 
       const weekEntries = allEntries.filter(e => isInLast7Days(e.date));
-      const totalMins = weekEntries.reduce((sum, e) => sum + Number(e.minutes), 0);
+      const totalMins = weekEntries.reduce((sum, e) => sum + Number(e.minutes || 0), 0);
       const totalHrs = totalMins / 60;
 
       document.getElementById("statHours").textContent = `${totalHrs.toFixed(1)}h`;
       document.getElementById("statCount").textContent = String(weekEntries.length);
 
       const low = getLowestConfidenceSubject(allEntries);
-      const weakestDisplay = Number.isFinite(low.avgConfidence) && low.avgConfidence > 0
+      document.getElementById("statWeakest").textContent = low.hasLogs
         ? `${low.subject} (${low.avgConfidence.toFixed(1)}/5)`
-        : `${low.subject} (Low)`;
-      document.getElementById("statWeakest").textContent = weakestDisplay;
+        : "No data yet";
 
       const pct = Math.min(100, Math.round((totalHrs / goalHours) * 100));
-      document.getElementById("goalPercentLabel").textContent = `${pct}% (${totalHrs.toFixed(1)}h / ${goalHours}h)`;
+      document.getElementById("goalPercentLabel").textContent = `${pct}% (${totalHrs.toFixed(1)}h / ${goalHours}h)` + (isExamPeriod(getSchedule()) ? " · paused for exams" : "");
       document.getElementById("goalBarFill").style.width = `${pct}%`;
 
+      drawSubjectChart(allEntries);
       drawLineChart(allEntries);
-      drawAlertsAndCoach(directiveState, totalHrs, goalHours, low.subject);
+      drawAlertsAndCoach(directiveState, totalHrs, goalHours, low.subject, allEntries);
+    }
+
+    let cardResolved = false;
+
+    function normalizeAnswer(str) {
+      return String(str)
+        .toLowerCase()
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[^\p{L}\p{N}\s.=+\-\/^√±()]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function squash(str) {
+      return normalizeAnswer(str).replace(/[\s.()]/g, "");
+    }
+
+    function editSimilarity(a, b) {
+      if (a === b) return 1;
+      if (!a.length || !b.length) return 0;
+      const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+      for (let i = 1; i <= a.length; i++) {
+        let diag = prev[0];
+        prev[0] = i;
+        for (let j = 1; j <= b.length; j++) {
+          const tmp = prev[j];
+          prev[j] = Math.min(
+            prev[j] + 1,
+            prev[j - 1] + 1,
+            diag + (a[i - 1] === b[j - 1] ? 0 : 1)
+          );
+          diag = tmp;
+        }
+      }
+      return 1 - prev[b.length] / Math.max(a.length, b.length);
+    }
+
+    /* Returns "match", "close" or "miss" for a typed guess vs the saved answer */
+    function checkGuess(guess, answer) {
+      const g = squash(guess);
+      if (!g) return "empty";
+
+      /* accept the full answer, or the answer without a bracketed note, e.g. "Ampere (A)" -> "Ampere" */
+      const variants = [answer, String(answer).replace(/\([^)]*\)/g, "")]
+        .map(squash)
+        .filter(Boolean);
+
+      for (const v of variants) {
+        if (g === v) return "match";
+        /* short answers (years, symbols) must match exactly; longer ones may contain the key answer */
+        if (v.length >= 5 && g.includes(v)) return "match";
+        const sim = editSimilarity(g, v);
+        if (v.length >= 5 && sim >= 0.85) return "match";
+        if (v.length >= 5 && sim >= 0.65) return "close";
+      }
+      return "miss";
     }
 
     function getFilteredDeck() {
@@ -1502,6 +1855,7 @@
       const guessInput = document.getElementById("userQuizGuess");
       const feedback = document.getElementById("quizFeedbackBanner");
 
+      cardResolved = false;
       ansReveal.classList.add("hidden");
       feedback.classList.add("hidden");
       document.getElementById("markRightBtn").classList.add("hidden");
@@ -1511,7 +1865,7 @@
       if (deck.length === 0) {
         counter.textContent = "0 cards";
         subjTag.textContent = "Empty";
-        qText.textContent = "No flashcards in this subject yet. Create one on the left!";
+        qText.textContent = "No flashcards in this deck yet. Create one on the left!";
         ansText.textContent = "";
         return;
       }
@@ -1519,7 +1873,8 @@
       if (currentCardIndex >= deck.length) currentCardIndex = 0;
       const card = deck[currentCardIndex];
 
-      counter.textContent = `Card ${currentCardIndex + 1} of ${deck.length}`;
+      const dueCount = deck.filter(c => (c.due || daysFromToday(0)) <= daysFromToday(0)).length;
+      counter.textContent = `Card ${currentCardIndex + 1} of ${deck.length} · ${dueCount} due`;
       subjTag.textContent = card.subject;
       qText.textContent = card.question;
       ansText.textContent = card.answer;
@@ -1542,12 +1897,12 @@
       const tbody = document.getElementById("scheduleTableBody");
 
       if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="feed-meta">No timetable rows yet. Add date, day, subject, and preparation above.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="feed-meta">No timetable rows yet. Add a date, subject and preparation above.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = rows.map(slot => {
-        const isOff = String(slot.subject).toLowerCase() === "off";
+        const isOff = isOffSubject(slot.subject);
         const badgeHtml = isOff
           ? `<span class="off-badge">Off</span>`
           : `<span class="subj-badge">${escapeText(slot.subject)}</span>`;
@@ -1574,7 +1929,7 @@
       selectSubjectPill(slot.subject);
       document.getElementById("entryTopic").value = slot.topic;
       document.getElementById("entryMinutes").value = 45;
-      document.getElementById("entryDate").value = daysAgoIso(0);
+      document.getElementById("entryDate").value = daysFromToday(0);
       syncDurationChips(45);
       document.getElementById("logSection").scrollIntoView({ behavior: "smooth" });
       showToast(`Loaded "${slot.topic}" into logger`);
@@ -1583,6 +1938,7 @@
     window.deleteScheduledSlot = function(id) {
       setSchedule(getSchedule().filter(s => s.id !== id));
       renderAll();
+      showToast("Timetable row deleted");
     };
 
     function drawHistory(allEntries) {
@@ -1597,14 +1953,11 @@
       const toDate = document.getElementById("filterToDate").value;
       const filterErr = document.getElementById("filterError");
 
-      if (fromDate && toDate && fromDate > toDate) {
-        filterErr.textContent = "From Date cannot be after To Date.";
-      } else {
-        filterErr.textContent = "";
-      }
+      const rangeInvalid = fromDate && toDate && fromDate > toDate;
+      filterErr.textContent = rangeInvalid ? "From Date cannot be after To Date." : "";
 
       const visible = [...allEntries]
-        .sort((a, b) => b.date.localeCompare(a.date))
+        .sort((a, b) => b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)))
         .filter(item => {
           const subjectOk = subjFilter === "ALL" || item.subject === subjFilter;
           const textOk = item.topic.toLowerCase().includes(term) || item.subject.toLowerCase().includes(term);
@@ -1614,6 +1967,10 @@
         });
 
       const container = document.getElementById("historyContainer");
+      if (rangeInvalid) {
+        container.innerHTML = `<p class="feed-meta">Fix the date range to see sessions.</p>`;
+        return;
+      }
       if (visible.length === 0) {
         container.innerHTML = `<p class="feed-meta">No matching study sessions found.</p>`;
         return;
@@ -1658,6 +2015,8 @@
 
     window.removeEntry = function(id) {
       setEntries(getEntries().filter(e => e.id !== id));
+      /* If the deleted session was being edited, leave edit mode */
+      if (document.getElementById("editingId").value === id) clearFormState();
       renderAll();
       showToast("Session deleted");
     };
@@ -1665,35 +2024,37 @@
     function clearFormState() {
       document.getElementById("editingId").value = "";
       document.getElementById("entryTopic").value = "";
-      document.getElementById("entryDate").value = daysAgoIso(0);
+      document.getElementById("entryDate").value = daysFromToday(0);
       document.getElementById("entryMinutes").value = 45;
       selectSubjectPill(currentRequiredSubject || "Maths");
       selectConfidencePill(3);
       syncDurationChips(45);
 
-      document.getElementById("formHeading").textContent = "Session Addon (+2 XP / min)";
+      document.getElementById("formHeading").textContent = "Session Add-on (+2 XP / min)";
       document.getElementById("saveEntryBtn").textContent = "+ Add Session";
       document.getElementById("cancelEditBtn").classList.add("hidden");
       document.getElementById("formError").textContent = "";
     }
 
     function drawCountdown() {
-      let saved = localStorage.getItem(EXAM_KEY);
+      let saved = storeGet(EXAM_KEY);
       if (!saved) {
-        saved = daysAgoIso(14);
-        localStorage.setItem(EXAM_KEY, saved);
+        /* default: an exam 14 days from now (previously this was set 14 days in the past) */
+        saved = daysFromToday(14);
+        storeSet(EXAM_KEY, saved);
       }
       const input = document.getElementById("examDateInput");
       const dmyText = document.getElementById("examDateDmyText");
       const badge = document.getElementById("examCountdownText");
       if (!isValidCalendarDate(saved)) {
+        input.value = "";
         dmyText.textContent = "";
         badge.textContent = "Set date";
         return;
       }
       input.value = saved;
       dmyText.textContent = formatDateMonthYear(saved);
-      const diff = daysBetween(daysAgoIso(0), saved);
+      const diff = daysBetween(daysFromToday(0), saved);
       if (diff > 0) badge.textContent = `${diff}d left`;
       else if (diff === 0) badge.textContent = "Today!";
       else badge.textContent = "Passed";
@@ -1708,9 +2069,159 @@
       drawSchedule();
     }
 
+    /* ---------- Optional AI layer (bring-your-own Anthropic key) ---------- */
+    const STD_KEY = "iaib_studysprint_std_v1";
+    const BOARD_KEY = "iaib_studysprint_board_v1";
+    function getProfile() {
+      return { standard: storeGet(STD_KEY) || "unspecified", board: storeGet(BOARD_KEY) || "unspecified" };
+    }
+    const AI_MODEL = "claude-haiku-5-5";
+    function aiKey() { try { return sessionStorage.getItem("iaib_ai_key") || ""; } catch { return ""; } }
+    window.aiSaveKey = function() {
+      const v = document.getElementById("aiKeyInput").value.trim();
+      try { if (v) sessionStorage.setItem("iaib_ai_key", v); else sessionStorage.removeItem("iaib_ai_key"); } catch {}
+      showToast(v ? "API key saved for this tab" : "API key cleared");
+    };
+    async function aiAsk(system, user, maxTokens) {
+      const key = aiKey();
+      if (!key) throw new Error("Add your Anthropic API key first.");
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-api-key": key,
+          "anthropic-version": "2023-06-01",
+          "anthropic-dangerous-direct-browser-access": "true"
+        },
+        body: JSON.stringify({ model: AI_MODEL, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] })
+      });
+      if (!res.ok) throw new Error(res.status === 401 ? "Invalid API key." : `Request failed (${res.status}).`);
+      const data = await res.json();
+      return (data.content || []).map(b => (b.type === "text" ? b.text : "")).join("").trim();
+    }
+    function aiBusy(on, msg) {
+      document.querySelectorAll(".ai-btn").forEach(b => { b.disabled = on; });
+      document.getElementById("aiStatus").textContent = msg || "";
+    }
+    function aiShow(text) {
+      const out = document.getElementById("aiOutput");
+      out.textContent = text;
+      out.classList.toggle("hidden", !text);
+      const pop = document.getElementById("planPopupText");
+      if (pop && text) pop.textContent = text;
+    }
+    window.aiCoach = async function() {
+      const entries = getEntries();
+      const today = daysFromToday(0);
+      const stats = {
+        today,
+        studentProfile: getProfile(),
+        weeklyGoalHours: parseFloat(storeGet(GOAL_KEY)) || 10,
+        last7DayHours: +(entries.filter(e => isInLast7Days(e.date)).reduce((a, e) => a + Number(e.minutes || 0), 0) / 60).toFixed(1),
+        subjects: SUBJECTS.map(sub => {
+          const logs = entries.filter(e => e.subject === sub);
+          return {
+            subject: sub,
+            retentionPercent: getRetention(entries, sub),
+            avgConfidence: logs.length ? +(logs.reduce((a, e) => a + Number(e.confidence || 0), 0) / logs.length).toFixed(1) : null
+          };
+        }),
+        upcomingExams: getSchedule().filter(x => x.date >= today).slice(0, 5).map(x => ({ date: x.date, subject: x.subject }))
+      };
+      if (!aiKey()) {
+        const worst = [...stats.subjects].sort((a, b) => a.retentionPercent - b.retentionPercent)[0];
+        const short = +(stats.weeklyGoalHours - stats.last7DayHours).toFixed(1);
+        const exam = stats.upcomingExams.find(x => !isOffSubject(x.subject));
+        aiShow("Built-in coach (no API key): " +
+          (exam ? `Your next exam is ${exam.subject} on ${formatDateMonthYear(exam.date)}, so prioritise it. ` : "") +
+          `${worst.subject} has the lowest estimated retention (${worst.retentionPercent}%), so revise it next. ` +
+          (short > 0 ? `You are ${short}h short of your ${stats.weeklyGoalHours}h weekly goal.` : "You've reached your weekly goal. Keep it up!"));
+        return;
+      }
+      aiBusy(true, "Thinking...");
+      aiShow("");
+      try {
+        const text = await aiAsk(
+          "You are a concise, encouraging study coach for a school student. Use only the JSON stats given. Reply in at most 5 short sentences: what to study today and why (mention retention or exam dates), plus one practical tip. Tailor the language and advice to the student's standard and board if given. No markdown.",
+          JSON.stringify(stats), 400
+        );
+        aiShow(text || "No response received.");
+      } catch (err) {
+        aiShow(err.message || "Something went wrong.");
+      }
+      aiBusy(false, "");
+    };
+    window.openPlan = function() {
+      document.getElementById("planPopup").classList.remove("hidden");
+      document.getElementById("planPopupText").textContent = "Thinking...";
+      window.aiCoach();
+    };
+    window.closePlan = function() {
+      document.getElementById("planPopup").classList.add("hidden");
+    };
+    document.addEventListener("keydown", e => { if (e.key === "Escape") window.closePlan(); });
+
+    window.aiCards = async function() {
+      const subject = document.getElementById("aiSubject").value;
+      const topic = document.getElementById("aiTopic").value.trim();
+      if (topic.length < 3) { aiShow("Enter a topic (3+ characters)."); return; }
+      aiBusy(true, "Generating cards...");
+      aiShow("");
+      try {
+        const raw = await aiAsk(
+          "You write school flashcards. Reply with ONLY a JSON array of exactly 5 objects with keys \"question\" and \"answer\". Each under 110 characters, factual, one clear short answer. Match difficulty to the student's standard and board if given. No markdown, no extra text.",
+          `Subject: ${subject}\nTopic: ${topic}\nStandard: ${getProfile().standard}\nBoard: ${getProfile().board}`, 700
+        );
+        const start = raw.indexOf("["), end = raw.lastIndexOf("]");
+        if (start === -1 || end === -1) throw new Error("The AI reply wasn't valid. Try again.");
+        const parsed = JSON.parse(raw.slice(start, end + 1));
+        const fresh = parsed
+          .filter(c => c && typeof c.question === "string" && typeof c.answer === "string" && c.question.trim().length >= 3 && c.answer.trim())
+          .slice(0, 5)
+          .map((c, i) => ({ id: "ai_" + Date.now() + "_" + i, subject, question: c.question.trim().slice(0, 120), answer: c.answer.trim().slice(0, 120) }));
+        if (!fresh.length) throw new Error("No usable cards came back. Try a different topic.");
+        setCards([...getCards(), ...fresh]);
+        document.getElementById("quizFilterSubject").value = subject;
+        currentCardIndex = getFilteredDeck().length - fresh.length;
+        drawFlashcardDeck();
+        aiShow(`Added ${fresh.length} ${subject} flashcards. Open the Flashcards section to practise them.`);
+        showToast(`Added ${fresh.length} AI flashcards`);
+      } catch (err) {
+        aiShow(err instanceof SyntaxError ? "The AI reply wasn't valid. Try again." : (err.message || "Something went wrong."));
+      }
+      aiBusy(false, "");
+    };
+
+    function flipAndCheck() {
+      const deck = getFilteredDeck();
+      if (deck.length === 0 || cardResolved) return;
+      const card = deck[currentCardIndex];
+      const guess = document.getElementById("userQuizGuess").value;
+      const result = checkGuess(guess, card.answer);
+      const fb = document.getElementById("quizFeedbackBanner");
+
+      document.getElementById("cardAnswerReveal").classList.remove("hidden");
+      document.getElementById("markRightBtn").classList.remove("hidden");
+      document.getElementById("markWrongBtn").classList.remove("hidden");
+
+      fb.classList.remove("hidden");
+      if (result === "match") {
+        fb.className = "quiz-feedback right";
+        fb.textContent = "Your answer matches! Click “Nailed It!” to claim the XP.";
+      } else if (result === "close") {
+        fb.className = "quiz-feedback wrong";
+        fb.textContent = "Very close! Compare with the saved answer and decide how you did.";
+      } else if (result === "miss") {
+        fb.className = "quiz-feedback wrong";
+        fb.textContent = "Not a match. Compare with the saved answer, then mark it honestly.";
+      } else {
+        fb.classList.add("hidden");
+        return;
+      }
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
-      const todayIso = daysAgoIso(0);
-      document.getElementById("entryDate").value = todayIso;
+      document.getElementById("entryDate").value = daysFromToday(0);
       const defaultSchedDate = nextWeekdayIso("Monday");
       document.getElementById("schedDate").value = defaultSchedDate;
       document.getElementById("schedDay").value = weekdayFromIso(defaultSchedDate);
@@ -1721,7 +2232,7 @@
       selectSubjectPill(currentRequiredSubject);
 
       document.getElementById("directiveGoLogBtn").addEventListener("click", () => {
-        quickReviseSubject(currentRequiredSubject);
+        startSprint(currentRequiredSubject, 15);
       });
 
       document.getElementById("schedDate").addEventListener("change", evt => {
@@ -1732,8 +2243,11 @@
 
       document.getElementById("schedSubject").addEventListener("change", evt => {
         const prepEl = document.getElementById("schedPrep");
-        if (evt.target.value === "Off" && !prepEl.value.trim()) {
-          prepEl.value = "Holiday / Off day";
+        const current = prepEl.value.trim();
+        if (evt.target.value === "Off" && !current) {
+          prepEl.value = OFF_NOTE;
+        } else if (evt.target.value !== "Off" && current === OFF_NOTE) {
+          prepEl.value = "";
         }
       });
 
@@ -1777,6 +2291,12 @@
         const mins = Math.max(1, Math.min(600, Math.round(elapsedSeconds / 60) || 1));
         document.getElementById("entryMinutes").value = mins;
         syncDurationChips(mins);
+        /* reset the timer so the next session starts from zero */
+        clearInterval(timerInterval);
+        timerInterval = null;
+        elapsedSeconds = 0;
+        timerDisplay.textContent = "00:00";
+        timerToggleBtn.textContent = "Start";
         showToast(`Applied ${mins} min from timer`);
       });
 
@@ -1809,24 +2329,33 @@
       });
 
       document.getElementById("flipCardBtn").addEventListener("click", () => {
-        const deck = getFilteredDeck();
-        if (deck.length === 0) return;
-        document.getElementById("cardAnswerReveal").classList.remove("hidden");
-        document.getElementById("markRightBtn").classList.remove("hidden");
-        document.getElementById("markWrongBtn").classList.remove("hidden");
+        flipAndCheck();
+      });
+
+      document.getElementById("userQuizGuess").addEventListener("keydown", evt => {
+        if (evt.key === "Enter") {
+          evt.preventDefault();
+          flipAndCheck();
+        }
       });
 
       document.getElementById("markRightBtn").addEventListener("click", () => {
         const deck = getFilteredDeck();
-        if (deck.length === 0) return;
+        if (deck.length === 0 || cardResolved) return;
+        cardResolved = true;
         const card = deck[currentCardIndex];
         const proofMap = getProofMap();
         proofMap[card.subject] = Number(proofMap[card.subject] || 0) + 1;
         setProofMap(proofMap);
+        const nextDue = scheduleReview(card.id, true);
+
+        /* hide the marking buttons so one flip can't be claimed repeatedly for XP */
+        document.getElementById("markRightBtn").classList.add("hidden");
+        document.getElementById("markWrongBtn").classList.add("hidden");
 
         const fb = document.getElementById("quizFeedbackBanner");
         fb.className = "quiz-feedback right";
-        fb.textContent = `Nailed it! +25 XP & +10% Test Proof added to ${card.subject}.`;
+        fb.textContent = `Nailed it! +25 XP & +10% Test Proof added to ${card.subject}. Next review: ${formatDateMonthYear(nextDue)}.`;
         fb.classList.remove("hidden");
         playChime();
         renderAll();
@@ -1835,18 +2364,28 @@
 
       document.getElementById("markWrongBtn").addEventListener("click", () => {
         const deck = getFilteredDeck();
-        if (deck.length === 0) return;
+        if (deck.length === 0 || cardResolved) return;
+        cardResolved = true;
         const card = deck[currentCardIndex];
+        document.getElementById("markRightBtn").classList.add("hidden");
+        document.getElementById("markWrongBtn").classList.add("hidden");
         const fb = document.getElementById("quizFeedbackBanner");
         fb.className = "quiz-feedback wrong";
-        fb.textContent = `Keep practicing ${card.subject} — review the saved answer and try again!`;
+        scheduleReview(card.id, false);
+        fb.textContent = `Keep practicing ${card.subject}. This card stays due today.`;
         fb.classList.remove("hidden");
       });
 
       document.getElementById("nextCardBtn").addEventListener("click", () => {
         const deck = getFilteredDeck();
         if (deck.length === 0) return;
-        currentCardIndex = (currentCardIndex + 1) % deck.length;
+        const today = daysFromToday(0);
+        let nextIdx = -1;
+        for (let k = 1; k <= deck.length; k++) {
+          const i = (currentCardIndex + k) % deck.length;
+          if ((deck[i].due || today) <= today) { nextIdx = i; break; }
+        }
+        currentCardIndex = nextIdx === -1 ? (currentCardIndex + 1) % deck.length : nextIdx;
         drawFlashcardDeck();
       });
 
@@ -1856,14 +2395,14 @@
         const targetId = deck[currentCardIndex].id;
         setCards(getCards().filter(c => c.id !== targetId));
         drawFlashcardDeck();
+        showToast("Flashcard deleted");
       });
 
       document.getElementById("scheduleForm").addEventListener("submit", evt => {
         evt.preventDefault();
         const date = document.getElementById("schedDate").value;
-        const day = document.getElementById("schedDay").value;
         const subject = document.getElementById("schedSubject").value;
-        const topic = document.getElementById("schedPrep").value.trim() || (subject === "Off" ? "Holiday / Off day" : `${subject} exam prep`);
+        const topic = document.getElementById("schedPrep").value.trim() || (subject === "Off" ? OFF_NOTE : `${subject} exam prep`);
         const errEl = document.getElementById("scheduleError");
 
         if (!isValidCalendarDate(date)) {
@@ -1874,6 +2413,8 @@
           errEl.textContent = "Enter a subject and preparation note (2+ chars).";
           return;
         }
+        /* always derive the weekday from the date so Day can never contradict Date */
+        const day = weekdayFromIso(date);
         errEl.textContent = "";
         const list = getSchedule();
         list.push({ id: "sch_" + Date.now(), date, day, subject, topic });
@@ -1888,7 +2429,7 @@
         const editId = document.getElementById("editingId").value;
         const date = document.getElementById("entryDate").value;
         const subject = document.getElementById("entrySubject").value;
-        const topic = document.getElementById("entryTopic").value.trim();
+        const topic = document.getElementById("entryTopic").value.trim() || "General study";
         const minutes = Number(document.getElementById("entryMinutes").value);
         const confidence = Number(document.getElementById("entryConfidence").value);
 
@@ -1918,23 +2459,28 @@
       document.getElementById("updateGoalBtn").addEventListener("click", () => {
         const val = parseFloat(document.getElementById("goalHoursInput").value);
         if (Number.isFinite(val) && val >= 1 && val <= 120) {
-          localStorage.setItem(GOAL_KEY, String(val));
+          storeSet(GOAL_KEY, String(val));
           renderAll();
           showToast(`Weekly goal updated to ${val}h`);
+        } else {
+          showToast("Enter a weekly goal between 1 and 120 hours");
         }
       });
 
       document.getElementById("examDateInput").addEventListener("change", evt => {
         if (isValidCalendarDate(evt.target.value)) {
-          localStorage.setItem(EXAM_KEY, evt.target.value);
+          storeSet(EXAM_KEY, evt.target.value);
           drawCountdown();
           showToast("Exam countdown updated");
+        } else {
+          showToast("Please enter a valid exam date (2020–2100)");
         }
       });
 
       ["searchBox", "filterSubject", "filterFromDate", "filterToDate"].forEach(id => {
-        document.getElementById(id).addEventListener("input", () => drawHistory(getEntries()));
-        document.getElementById(id).addEventListener("change", () => drawHistory(getEntries()));
+        const el = document.getElementById(id);
+        el.addEventListener("input", () => drawHistory(getEntries()));
+        el.addEventListener("change", () => drawHistory(getEntries()));
       });
 
       document.getElementById("clearFiltersBtn").addEventListener("click", () => {
@@ -1945,12 +2491,76 @@
         drawHistory(getEntries());
       });
 
+      document.getElementById("subjectChartRange").addEventListener("change", () => drawSubjectChart(getEntries()));
+      /* replay the line-graph animation every time the graph scrolls into view */
+      const lineWrap = document.getElementById("hoursChart").parentElement;
+      const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if ("IntersectionObserver" in window && !reduceMotion) {
+        new IntersectionObserver(items => {
+          items.forEach(it => { if (it.isIntersecting) drawLineChart(getEntries(), true); });
+        }, { threshold: 0.5 }).observe(lineWrap);
+      }
+
+      const stdSel = document.getElementById("stdSelect");
+      const boardSel = document.getElementById("boardSelect");
+      stdSel.value = storeGet(STD_KEY) || "";
+      boardSel.value = storeGet(BOARD_KEY) || "";
+      stdSel.addEventListener("change", () => { storeSet(STD_KEY, stdSel.value); showToast(stdSel.value ? `Profile set: ${stdSel.value}` : "Profile cleared"); });
+      boardSel.addEventListener("change", () => { storeSet(BOARD_KEY, boardSel.value); showToast(boardSel.value ? `Board set: ${boardSel.value}` : "Board cleared"); });
+
+      document.getElementById("exportBtn").addEventListener("click", () => {
+        const data = {
+          app: "StudySprint", version: 1, exported: daysFromToday(0),
+          entries: getEntries(), schedule: getSchedule(), cards: getCards(), proof: getProofMap(),
+          goal: parseFloat(storeGet(GOAL_KEY)) || 10, exam: storeGet(EXAM_KEY)
+        };
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `studysprint-backup-${daysFromToday(0)}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Backup downloaded");
+      });
+
+      document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
+      document.getElementById("importFile").addEventListener("change", evt => {
+        const file = evt.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const d = JSON.parse(reader.result);
+            if (!Array.isArray(d.entries) || !Array.isArray(d.schedule) || !Array.isArray(d.cards)) throw new Error("bad");
+            const okEntries = d.entries.filter(e => e && e.id && isValidCalendarDate(e.date) && SUBJECTS.includes(e.subject) &&
+              typeof e.topic === "string" && Number(e.minutes) >= 1 && Number(e.minutes) <= 600 &&
+              Number(e.confidence) >= 1 && Number(e.confidence) <= 5);
+            setEntries(okEntries);
+            setSchedule(d.schedule.filter(x => x && x.id && isValidCalendarDate(x.date)));
+            setCards(d.cards.filter(c => c && c.id && SUBJECTS.includes(c.subject) && c.question && c.answer));
+            setProofMap(d.proof && typeof d.proof === "object" ? d.proof : {});
+            if (Number.isFinite(d.goal)) storeSet(GOAL_KEY, String(d.goal));
+            if (isValidCalendarDate(d.exam)) storeSet(EXAM_KEY, d.exam);
+            currentCardIndex = 0;
+            drawCountdown();
+            drawFlashcardDeck();
+            renderAll();
+            showToast(`Imported ${okEntries.length} sessions`);
+          } catch {
+            showToast("Import failed: not a valid StudySprint backup");
+          }
+          evt.target.value = "";
+        };
+        reader.readAsText(file);
+      });
+
       document.getElementById("loadSampleBtn").addEventListener("click", () => {
         setEntries(createSampleEntries());
         setSchedule(createSampleSchedule());
         setCards(createSampleCards());
         setProofMap({});
-        localStorage.removeItem(LINE_ANIM_DAY_KEY);
+        storeRemove(LINE_ANIM_DAY_KEY);
+        currentCardIndex = 0;
         clearFormState();
         drawFlashcardDeck();
         renderAll();
