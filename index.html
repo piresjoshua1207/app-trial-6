@@ -834,14 +834,14 @@
 
     <section class="panel" id="aiSection">
       <div class="panel-head">
-        <h2>AI Study Coach (Claude)</h2>
+        <h2>AI Study Coach (Gemini)</h2>
         <span class="sub-tag">Optional</span>
       </div>
-      <p class="muted-note" style="margin-bottom:0.7rem">Works without a key (built-in coach). Add your own Anthropic API key for AI-written plans and flashcards. The key is kept only in this browser tab (sessionStorage) and sent only to api.anthropic.com. The coach receives a summary of your stats, not your topic text.</p>
+      <p class="muted-note" style="margin-bottom:0.7rem">Works without a key (built-in coach). Add your own Gemini API key for AI-written plans and flashcards. The key is kept only in this browser tab (sessionStorage) and sent only to generativelanguage.googleapis.com. The coach receives a summary of your stats, not your topic text.</p>
       <div class="creator-row" style="margin-bottom:0.7rem">
         <div class="filter-field">
-          <label for="aiKeyInput">Anthropic API Key</label>
-          <input type="password" id="aiKeyInput" placeholder="sk-ant-..." autocomplete="off" />
+          <label for="aiKeyInput">Gemini API Key</label>
+          <input type="password" id="aiKeyInput" placeholder="AIza..." autocomplete="off" />
         </div>
         <div class="filter-field">
           <label>&nbsp;</label>
@@ -910,7 +910,7 @@
         <p>Vanilla JavaScript + Chart.js, no backend. All data stays in the browser's localStorage (private by design) with JSON export/import for backup. User text is HTML-escaped to prevent injection, and every input is validated (dates, ranges, future dates).</p>
 
         <h3>AI layer (optional)</h3>
-        <p>Claude (claude-haiku-5-5) is used for two things: a short daily plan written from the computed statistics, and generating flashcards for a topic. The maths (retention, readiness, scheduling) stays deterministic and explainable; the AI only explains and generates. AI cards are validated, length-limited and saved as normal cards you can delete. The student supplies their own API key, which is fine for a prototype. A production version would call a backend proxy so keys are never in the browser.</p>
+        <p>Gemini (gemini-3.8-flash) is used for two things: a short daily plan written from the computed statistics, and generating flashcards for a topic. The maths (retention, readiness, scheduling) stays deterministic and explainable; the AI only explains and generates. AI cards are validated, length-limited and saved as normal cards you can delete. The student supplies their own API key, which is fine for a prototype. A production version would call a backend proxy so keys are never in the browser.</p>
 
         <h3>Limitations and future work</h3>
         <ul>
@@ -2069,13 +2069,13 @@
       drawSchedule();
     }
 
-    /* ---------- Optional AI layer (bring-your-own Anthropic key) ---------- */
+    /* ---------- Optional AI layer (bring-your-own Gemini key) ---------- */
     const STD_KEY = "iaib_studysprint_std_v1";
     const BOARD_KEY = "iaib_studysprint_board_v1";
     function getProfile() {
       return { standard: storeGet(STD_KEY) || "unspecified", board: storeGet(BOARD_KEY) || "unspecified" };
     }
-    const AI_MODEL = "claude-haiku-5-5";
+    const AI_MODEL = "gemini-3.8-flash";
     function aiKey() { try { return sessionStorage.getItem("iaib_ai_key") || ""; } catch { return ""; } }
     window.aiSaveKey = function() {
       const v = document.getElementById("aiKeyInput").value.trim();
@@ -2084,20 +2084,22 @@
     };
     async function aiAsk(system, user, maxTokens) {
       const key = aiKey();
-      if (!key) throw new Error("Add your Anthropic API key first.");
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
+      if (!key) throw new Error("Add your Gemini API key first.");
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(AI_MODEL)}:generateContent?key=${encodeURIComponent(key)}`;
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: {
-          "content-type": "application/json",
-          "x-api-key": key,
-          "anthropic-version": "2023-06-01",
-          "anthropic-dangerous-direct-browser-access": "true"
+          "Content-Type": "application/json"
         },
-        body: JSON.stringify({ model: AI_MODEL, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] })
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: system }] },
+          contents: [{ role: "user", parts: [{ text: user }] }],
+          generationConfig: { maxOutputTokens: maxTokens }
+        })
       });
-      if (!res.ok) throw new Error(res.status === 401 ? "Invalid API key." : `Request failed (${res.status}).`);
+      if (!res.ok) throw new Error(res.status === 400 || res.status === 401 || res.status === 403 ? "Invalid API key or request." : `Request failed (${res.status}).`);
       const data = await res.json();
-      return (data.content || []).map(b => (b.type === "text" ? b.text : "")).join("").trim();
+      return (data?.candidates?.[0]?.content?.parts || []).map(p => (typeof p.text === "string" ? p.text : "")).join("").trim();
     }
     function aiBusy(on, msg) {
       document.querySelectorAll(".ai-btn").forEach(b => { b.disabled = on; });
