@@ -24,7 +24,7 @@
     html { scroll-behavior: smooth; }
     body { background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 3rem; }
 
-    /* Sticky Study Pop-up: active while a required subject is pending; hidden once logged */
+    /* Simple Sticky Study Pop-up: shows if today's required subject isn't logged yet; hides once logged */
     .sticky-directive-popup {
       position: sticky;
       top: 0;
@@ -432,14 +432,14 @@
   </style>
 </head>
 <body>
-  <!-- Sticky Pop-Up: shown while required subject is pending; removed once logged -->
-  <div id="stickyDirectivePopup" class="sticky-directive-popup hidden" role="region" aria-label="Active study directive">
+  <!-- Simple Sticky Study Pop-up: visible until today's required subject is logged -->
+  <div id="stickyDirectivePopup" class="sticky-directive-popup hidden" role="region" aria-label="Study reminder">
     <div class="directive-inner">
       <div class="directive-copy">
-        <span id="directiveModePill" class="directive-pill">Exam Mode</span>
-        <span id="directivePopupText">Study Maths now — log a Maths session to clear this pop-up.</span>
+        <span id="directiveModePill" class="directive-pill">Study Next</span>
+        <span id="directivePopupText">Study Maths today.</span>
       </div>
-      <button type="button" id="directiveGoLogBtn" class="btn btn-popup">Log Required Subject</button>
+      <button type="button" id="directiveGoLogBtn" class="btn btn-popup">Log Subject</button>
     </div>
   </div>
 
@@ -710,7 +710,7 @@
       <div class="panel" id="alertsSection">
         <div class="panel-head">
           <h2>Smart Alerts &amp; Coach</h2>
-          <span class="sub-tag">Auto-Clear</span>
+          <span class="sub-tag">Daily Check</span>
         </div>
         <div id="alertsBox" class="alerts-grid"></div>
         <div id="coachBox" class="coach-banner"></div>
@@ -842,14 +842,13 @@
   </footer>
 
   <script>
-    const ENTRIES_KEY = "iaib_studysprint_entries_v3";
+    const ENTRIES_KEY = "iaib_studysprint_entries_v4";
     const GOAL_KEY = "iaib_studysprint_goal_v2";
     const EXAM_KEY = "iaib_studysprint_exam_v2";
-    const SCHEDULE_KEY = "iaib_studysprint_schedule_v7";
+    const SCHEDULE_KEY = "iaib_studysprint_schedule_v8";
     const CARDS_KEY = "iaib_studysprint_cards_v2";
     const PROOF_KEY = "iaib_studysprint_proof_v2";
     const LINE_ANIM_DAY_KEY = "iaib_studysprint_line_anim_day_v1";
-    const LOCKED_DIRECTIVE_KEY = "iaib_studysprint_locked_directive_v2";
 
     const SUBJECTS = ["Maths", "Science", "English", "History", "Geography"];
     const TIMETABLE_SUBJECTS = ["Sci 1", "Off", "Eng", "Maths", "Science", "English", "History", "Geography"];
@@ -1058,19 +1057,6 @@
     }
     function setProofMap(map) { localStorage.setItem(PROOF_KEY, JSON.stringify(map)); }
 
-    function getLockedDirective() {
-      try {
-        const raw = localStorage.getItem(LOCKED_DIRECTIVE_KEY);
-        return raw ? JSON.parse(raw) : null;
-      } catch {
-        return null;
-      }
-    }
-    function setLockedDirective(obj) {
-      if (!obj) localStorage.removeItem(LOCKED_DIRECTIVE_KEY);
-      else localStorage.setItem(LOCKED_DIRECTIVE_KEY, JSON.stringify(obj));
-    }
-
     function isInLast7Days(isoDate) {
       const end = new Date();
       end.setHours(23, 59, 59, 999);
@@ -1109,12 +1095,12 @@
     window.quickReviseSubject = function(subj) {
       selectSubjectPill(subj);
       const clean = normalizeLoggerSubject(subj);
-      document.getElementById("entryTopic").value = `${clean} — Required Study Session`;
+      document.getElementById("entryTopic").value = `${clean} — Study Session`;
       document.getElementById("entryMinutes").value = 45;
       document.getElementById("entryDate").value = daysAgoIso(0);
       syncDurationChips(45);
       document.getElementById("logSection").scrollIntoView({ behavior: "smooth" });
-      showToast(`Selected ${clean} — log this session to clear the pop-up`);
+      showToast(`Selected ${clean} — log to clear reminder`);
     };
 
     function checkInputs(date, subject, topic, minutes, confidence) {
@@ -1149,145 +1135,66 @@
       return { subject: lowestSubj, avgConfidence: minAvg };
     }
 
-    function evaluateStudyDirective(allEntries, slots) {
+    function getStudyDirective(allEntries, slots) {
       const todayIso = daysAgoIso(0);
       const upcoming = sortChronologically(slots).filter(s => s.date && s.date >= todayIso);
-
-      const isOffSlot = (slot) =>
-        String(slot.subject || "").trim().toLowerCase() === "off" ||
-        String(slot.topic || "").toLowerCase().includes("off");
+      const isOff = (s) => String(s.subject || "").trim().toLowerCase() === "off";
 
       if (upcoming.length > 0) {
-        const nextSlot = upcoming[0];
-        let targetSlot = nextSlot;
-        let skippedOff = false;
-
-        if (isOffSlot(nextSlot) && upcoming.length >= 2) {
-          targetSlot = upcoming[1];
-          skippedOff = true;
-        } else if (isOffSlot(nextSlot) && upcoming.length === 1) {
-          const low = getLowestConfidenceSubject(allEntries);
+        const next = upcoming[0];
+        if (isOff(next) && upcoming.length >= 2) {
+          const afterOff = upcoming[1];
+          const subj = normalizeLoggerSubject(afterOff.subject);
           return {
-            mode: "POST-EXAM / LOW CONFIDENT",
-            requiredSubject: low.subject,
-            reason: `${nextSlot.day} (${formatDateMonthYear(nextSlot.date)}) is Off with no exam after it — back to revising low-confidence ${low.subject}.`,
-            isExamMode: false
+            mode: "EXAM MODE",
+            subject: subj,
+            reason: `${next.day} (${formatDateMonthYear(next.date)}) is Off — next-next exam is ${afterOff.subject} on ${afterOff.day} (${formatDateMonthYear(afterOff.date)}).`,
+            isExam: true
           };
         }
-
-        const reqSubject = normalizeLoggerSubject(targetSlot.subject);
-        const reason = skippedOff
-          ? `${nextSlot.day} (${formatDateMonthYear(nextSlot.date)}) is Off — next-next exam is ${targetSlot.subject} on ${targetSlot.day} (${formatDateMonthYear(targetSlot.date)}), so study ${reqSubject} now.`
-          : `Next exam slot is ${targetSlot.subject} on ${targetSlot.day} (${formatDateMonthYear(targetSlot.date)}) — study ${reqSubject} now.`;
-
-        return {
-          mode: "EXAM MODE",
-          requiredSubject: reqSubject,
-          reason,
-          isExamMode: true
-        };
+        if (!isOff(next)) {
+          const subj = normalizeLoggerSubject(next.subject);
+          return {
+            mode: "EXAM MODE",
+            subject: subj,
+            reason: `Next exam is ${next.subject} on ${next.day} (${formatDateMonthYear(next.date)}).`,
+            isExam: true
+          };
+        }
       }
 
       const low = getLowestConfidenceSubject(allEntries);
-      const confText = Number.isFinite(low.avgConfidence) && low.avgConfidence > 0
-        ? `avg confidence ${low.avgConfidence.toFixed(1)}/5`
-        : "untested/low confidence";
       return {
-        mode: "EXAMS DONE • LOW CONFIDENT",
-        requiredSubject: low.subject,
-        reason: `Exams done — back to revising low-confidence ${low.subject} (${confText}).`,
-        isExamMode: false
+        mode: "REVISE LOW CONFIDENT",
+        subject: low.subject,
+        reason: `Exams done — revise your lowest-confidence subject: ${low.subject}.`,
+        isExam: false
       };
     }
 
-    /**
-     * Checks whether a session matching `reqSubject` has already been logged
-     * since the directive became active (`sinceDate` or `createdAt`).
-     */
-    function isRequiredSessionLogged(allEntries, reqSubject, sinceIso, createdAtMs) {
-      const targetNorm = normalizeLoggerSubject(reqSubject);
-      return allEntries.some(entry => {
-        const entryNorm = normalizeLoggerSubject(entry.subject);
-        if (entryNorm !== targetNorm) return false;
-        const entryCreatedMs = Number(entry.createdAt || 0);
-        if (createdAtMs && entryCreatedMs >= createdAtMs) return true;
-        if (sinceIso && entry.date >= sinceIso) return true;
-        return false;
-      });
-    }
-
-    /**
-     * Synchronizes the sticky pop-up:
-     * - Hides the pop-up once a session for the required subject is logged.
-     * - Shows and keeps the pop-up visible while that required subject is still unlogged.
-     */
-    function syncStickyPopup(allEntries, slots) {
+    function updateStudyPopup(allEntries, slots) {
       const todayIso = daysAgoIso(0);
-      const computed = evaluateStudyDirective(allEntries, slots);
-      let locked = getLockedDirective();
+      const directive = getStudyDirective(allEntries, slots);
+      currentRequiredSubject = directive.subject;
+
+      const loggedToday = allEntries.some(
+        e => e.date === todayIso && normalizeLoggerSubject(e.subject) === directive.subject
+      );
+
       const popup = document.getElementById("stickyDirectivePopup");
-
-      // If there is an active locked directive, check if it has now been satisfied by a logged session
-      if (locked) {
-        const alreadyDone = isRequiredSessionLogged(
-          allEntries,
-          locked.requiredSubject,
-          locked.lockedOn,
-          locked.createdAt || 0
-        );
-        if (alreadyDone) {
-          locked.completed = true;
-          locked.completedForSubject = normalizeLoggerSubject(locked.requiredSubject);
-          setLockedDirective(locked);
-        }
-      }
-
-      // If no directive record exists yet, initialize one for today's directive
-      if (!locked) {
-        const alreadyDoneToday = isRequiredSessionLogged(allEntries, computed.requiredSubject, todayIso, 0);
-        locked = {
-          mode: computed.mode,
-          requiredSubject: computed.requiredSubject,
-          reason: computed.reason,
-          isExamMode: computed.isExamMode,
-          lockedOn: todayIso,
-          createdAt: Date.now(),
-          completed: alreadyDoneToday,
-          completedForSubject: alreadyDoneToday ? normalizeLoggerSubject(computed.requiredSubject) : null
-        };
-        setLockedDirective(locked);
-      }
-
-      // If the required subject changed (e.g., timetable edited), start a fresh directive for the new subject
-      if (normalizeLoggerSubject(locked.requiredSubject) !== normalizeLoggerSubject(computed.requiredSubject)) {
-        const alreadyDoneNew = isRequiredSessionLogged(allEntries, computed.requiredSubject, todayIso, 0);
-        locked = {
-          mode: computed.mode,
-          requiredSubject: computed.requiredSubject,
-          reason: computed.reason,
-          isExamMode: computed.isExamMode,
-          lockedOn: todayIso,
-          createdAt: Date.now(),
-          completed: alreadyDoneNew,
-          completedForSubject: alreadyDoneNew ? normalizeLoggerSubject(computed.requiredSubject) : null
-        };
-        setLockedDirective(locked);
-      }
-
-      currentRequiredSubject = locked.requiredSubject;
-
-      if (locked.completed) {
+      if (loggedToday) {
         popup.classList.add("hidden");
-        return;
+        return { directive, loggedToday: true };
       }
 
       popup.classList.remove("hidden", "exam-urgent");
-      popup.classList.add(locked.isExamMode ? "exam-urgent" : "");
+      if (directive.isExam) popup.classList.add("exam-urgent");
 
-      document.getElementById("directiveModePill").textContent = locked.mode;
+      document.getElementById("directiveModePill").textContent = directive.mode;
       document.getElementById("directivePopupText").textContent =
-        `Study ${locked.requiredSubject} — ${locked.reason} (Pop-up disappears once logged)`;
-      document.getElementById("directiveGoLogBtn").textContent = `Log ${locked.requiredSubject}`;
+        `Study ${directive.subject} today — ${directive.reason}`;
+      document.getElementById("directiveGoLogBtn").textContent = `Log ${directive.subject}`;
+      return { directive, loggedToday: false };
     }
 
     function drawGamification(allEntries) {
@@ -1370,23 +1277,23 @@
         .join("");
     }
 
-    function drawAlertsAndCoach(allEntries, weekEntries, weekHours, goalHours, weakestSubject) {
+    function drawAlertsAndCoach(directiveState, weekHours, goalHours, weakestSubject) {
       const box = document.getElementById("alertsBox");
       const coachBox = document.getElementById("coachBox");
-      const locked = getLockedDirective();
+      const { directive, loggedToday } = directiveState;
       const cards = [];
 
-      if (locked && !locked.completed) {
+      if (!loggedToday) {
         cards.push({
           kind: "warn",
-          text: `Active Pop-Up: Study ${locked.requiredSubject} — ${locked.reason}`,
-          actionSubject: locked.requiredSubject,
-          actionLabel: `Log ${locked.requiredSubject} Now`
+          text: `Today's Target: Study ${directive.subject} — ${directive.reason}`,
+          actionSubject: directive.subject,
+          actionLabel: `Log ${directive.subject}`
         });
-      } else if (locked && locked.completed) {
+      } else {
         cards.push({
           kind: "good",
-          text: `Completed! You logged ${locked.requiredSubject}, so the top pop-up has been removed.`
+          text: `Done for today! You logged ${directive.subject}, so the reminder pop-up is cleared.`
         });
       }
 
@@ -1416,11 +1323,9 @@
         `)
         .join("");
 
-      if (locked && !locked.completed) {
-        coachBox.innerHTML = `<strong>Study Coach:</strong> Log a <strong>${escapeText(locked.requiredSubject)}</strong> session to remove the pop-up. (${escapeText(locked.reason)})`;
-      } else {
-        coachBox.innerHTML = `<strong>Study Coach:</strong> Required session logged and pop-up cleared! Next lowest-confidence subject to keep sharp: <strong>${escapeText(weakestSubject || "Maths")}</strong>.`;
-      }
+      coachBox.innerHTML = loggedToday
+        ? `<strong>Study Coach:</strong> ${escapeText(directive.subject)} is logged for today! Keep your streak going or review <strong>${escapeText(weakestSubject || "Maths")}</strong>.`
+        : `<strong>Study Coach:</strong> ${escapeText(directive.reason)} Log a <strong>${escapeText(directive.subject)}</strong> session today to clear the pop-up.`;
     }
 
     function drawSubjectReadiness(allEntries) {
@@ -1553,7 +1458,7 @@
       });
     }
 
-    function drawDashboard(allEntries) {
+    function drawDashboard(allEntries, directiveState) {
       drawGamification(allEntries);
       drawSubjectReadiness(allEntries);
 
@@ -1578,7 +1483,7 @@
       document.getElementById("goalBarFill").style.width = `${pct}%`;
 
       drawLineChart(allEntries);
-      drawAlertsAndCoach(allEntries, weekEntries, totalHrs, goalHours, low.subject);
+      drawAlertsAndCoach(directiveState, totalHrs, goalHours, low.subject);
     }
 
     function getFilteredDeck() {
@@ -1677,7 +1582,6 @@
 
     window.deleteScheduledSlot = function(id) {
       setSchedule(getSchedule().filter(s => s.id !== id));
-      setLockedDirective(null);
       renderAll();
     };
 
@@ -1798,8 +1702,8 @@
     function renderAll() {
       const entries = getEntries();
       const schedule = getSchedule();
-      syncStickyPopup(entries, schedule);
-      drawDashboard(entries);
+      const directiveState = updateStudyPopup(entries, schedule);
+      drawDashboard(entries, directiveState);
       drawHistory(entries);
       drawSchedule();
     }
@@ -1974,10 +1878,9 @@
         const list = getSchedule();
         list.push({ id: "sch_" + Date.now(), date, day, subject, topic });
         setSchedule(list);
-        setLockedDirective(null);
         document.getElementById("schedPrep").value = "";
         renderAll();
-        showToast(`Added ${formatDateMonthYear(date)} (${subject}) — sorted & updated`);
+        showToast(`Added ${formatDateMonthYear(date)} (${subject})`);
       });
 
       document.getElementById("entryForm").addEventListener("submit", evt => {
@@ -1996,36 +1899,18 @@
         }
 
         const list = getEntries();
-        const nowMs = Date.now();
-        let savedSubject = subject;
-
         if (editId) {
           const idx = list.findIndex(item => item.id === editId);
-          if (idx !== -1) {
-            savedSubject = list[idx].subject;
-            list[idx] = { ...list[idx], date, subject, topic, minutes, confidence, updatedAt: nowMs };
-          }
+          if (idx !== -1) list[idx] = { id: editId, date, subject, topic, minutes, confidence };
         } else {
-          list.push({ id: "entry_" + nowMs, date, subject, topic, minutes, confidence, createdAt: nowMs });
+          list.push({ id: "entry_" + Date.now(), date, subject, topic, minutes, confidence });
         }
 
         setEntries(list);
-
-        // Immediately mark required directive as completed if logged subject matches
-        const locked = getLockedDirective();
-        if (locked && !locked.completed && normalizeLoggerSubject(savedSubject) === normalizeLoggerSubject(locked.requiredSubject)) {
-          locked.completed = true;
-          setLockedDirective(locked);
-        }
-
         playChime();
         clearFormState();
         renderAll();
-        showToast(
-          locked && locked.completed
-            ? `Logged ${savedSubject}! Pop-up cleared & +${minutes * 2} XP earned 🔥`
-            : (editId ? "Session updated!" : `Saved ${savedSubject}! +${minutes * 2} XP earned 🔥`)
-        );
+        showToast(editId ? "Session updated!" : `Saved ${subject}! +${minutes * 2} XP earned 🔥`);
       });
 
       document.getElementById("cancelEditBtn").addEventListener("click", clearFormState);
@@ -2065,12 +1950,11 @@
         setSchedule(createSampleSchedule());
         setCards(createSampleCards());
         setProofMap({});
-        setLockedDirective(null);
         localStorage.removeItem(LINE_ANIM_DAY_KEY);
         clearFormState();
         drawFlashcardDeck();
         renderAll();
-        showToast("Sample data & pop-up state reset");
+        showToast("Sample data reset");
       });
     });
   </script>
