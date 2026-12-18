@@ -9,7 +9,6 @@
 ## Overview
 
 **StudySprint** is a responsive, browser-based personal study planner, revision tracker, and active-recall tool designed to help students stay consistent before exams. Built with pure HTML, CSS, JavaScript, and Chart.js, it requires **zero login or sign-up** and stores all study logs, exam schedules, flashcards, and streak milestones locally in the browser using `localStorage`.
-
 ---
 
 ## Core Features Implemented (F1–F6)
