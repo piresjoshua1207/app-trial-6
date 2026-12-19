@@ -1,8 +1,7 @@
 # StudySprint — Smart Study Planner & Active-Recall Tracker
 
-**Competition Track:** IAIB 2026 — BUILD (Education)  
-**Live Demo:** ` COMING SOON `
-**Repository:** `https://github.com/piresjoshua1207/app-trial-2`
+**Competition Track:** IAIB 2026 — BUILD (Education) 
+**Repository:** `https://piresjoshua1207.github.io/studysprint-iaib-2026/`
 
 ---
 
